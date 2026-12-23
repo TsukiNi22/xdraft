@@ -143,6 +143,7 @@ struct Project {
     xdraft::model::Elements design;
     xdraft::model::Elements map;
     std::map<std::string, xdraft::model::Positions, std::less<>> layout; // "design", "map"
+    std::vector<std::vector<std::string>> cycles; // includes of the last scan, each a path of files
 };
 
 // Old and new state of every element an edit touched, nullopt: it did not exist

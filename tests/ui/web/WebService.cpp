@@ -19,7 +19,9 @@ File Description:
 \**************************************************************/
 
 #include "xdraft/ui/web/WebService.hpp"
+#include "xdraft/core/scan/Scanner.hpp"
 #include "support/Project.hpp"
+#include <fstream>
 
 using xdraft::test::add;
 
@@ -87,4 +89,21 @@ TEST(WebService, RefusesWhatItCannotDo)
     EXPECT_CODE(service.act({{"action", "edit"}}), InvalidArgument);
     (void)service.act({{"action", "map"}, {"map", true}});
     EXPECT_CODE(service.act(edit_of(add("A", "class"))), InvalidAction);
+}
+
+TEST(WebService, ScansAndAcceptsGaps)
+{
+    const xdraft::test::Project project;
+    std::filesystem::create_directories(project.sandbox.path("code") / "app");
+    std::ofstream(project.sandbox.path("code") / "app" / "models.py", std::ios::binary) << "class Item:\n    pass\n";
+    xdraft::model::Workspace workspace = project.workspace();
+    (void)xdraft::scan::link_project(workspace, project.sandbox.path("code"));
+    xdraft::web::WebService service = service_of(project);
+
+    EXPECT_NE(service.act({{"action", "scan"}}).at("text").get<std::string>().find("1 file(s)"), std::string::npos);
+    ASSERT_EQ(service.state(0).at("gaps").size(), 1U);
+    const xdraft::model::Value id = service.state(0).at("gaps").at(0).at("id");
+    EXPECT_EQ(service.act({{"action", "accept-gaps"}, {"ids", xdraft::model::Value::array({id})}}).at("changed"), true);
+    EXPECT_TRUE(service.state(0).at("gaps").empty());
+    EXPECT_CODE(service.act({{"action", "accept-gaps"}, {"ids", "not an array"}}), InvalidArgument);
 }

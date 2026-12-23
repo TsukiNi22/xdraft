@@ -100,3 +100,18 @@ TEST(McpService, KeepsTheTokenOfTheHttpServer)
     EXPECT_GE(token.size(), 32U);
     EXPECT_EQ(xdraft::mcp::http_token(file), token);
 }
+
+TEST(McpService, ReadsTheGaps)
+{
+    const xdraft::test::Project project;
+    set_level(project, "read");
+    xdraft::model::Workspace workspace = project.workspace();
+    xdraft::model::Element element;
+    element.id = "B";
+    element.kind = "class";
+
+    xdraft::mcp::McpService before(project.folder, project.runtime);
+    EXPECT_NE(text_of(call(before, "gaps", xdraft::model::Value::object())).find("no map"), std::string::npos);
+    (void)workspace.replaceMap({{"B", element}}, "test");
+    EXPECT_NE(text_of(call(before, "gaps", xdraft::model::Value::object())).find("not_in_design:B"), std::string::npos);
+}

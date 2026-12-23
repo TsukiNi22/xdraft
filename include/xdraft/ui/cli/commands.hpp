@@ -88,6 +88,10 @@ int packs_command(const xdraft::cli::Session& session);
 int paths_command(const xdraft::cli::Session& session);
 int doctor_command(const xdraft::cli::Session& session);
 int mcp_command(const xdraft::cli::Session& session);
+int link_project_command(const xdraft::cli::Session& session); // and --forget
+int scan_command(const xdraft::cli::Session& session);
+int gaps_command(const xdraft::cli::Session& session);
+int accept_command(const xdraft::cli::Session& session); // gaps into the design
 
 } // namespace end
 

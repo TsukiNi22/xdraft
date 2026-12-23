@@ -60,12 +60,14 @@ class ProjectPage: public QWidget {
         QTreeWidget* _checks = nullptr;
         QTreeWidget* _proposals = nullptr;
         QPlainTextEdit* _changes = nullptr; // of the chosen proposal
+        QTreeWidget* _gaps = nullptr;
         bool _filling = false; // the lists are being filled: their signals are ignored
 
         // ---------- Pre-Function -------- //
         /* build */
         _nodiscard QWidget* buildList_(void);
         _nodiscard QWidget* buildElement_(void);
+        _nodiscard QWidget* buildGaps_(void);
         _nodiscard QWidget* buildSide_(void);
         /* fill */
         void fillTree_(void);
@@ -73,6 +75,7 @@ class ProjectPage: public QWidget {
         void fillDetails_(void);
         void fillChecks_(void);
         void fillProposals_(void);
+        void fillGaps_(void);
         void previewProposal_(void);
         /* actions */
         void attempt_(const std::function<void(void)>& run); // every error is shown
@@ -87,6 +90,8 @@ class ProjectPage: public QWidget {
         void remove_(void);
         void history_(const bool redo);
         void decide_(const bool accept);
+        void acceptGaps_(void);
+        void scan_(void);
         _nodiscard std::string chosenProposal_(void) const;
         _nodiscard std::string selectedModule_(void) const; // the selection if it is one, else its module
         void focusSearch_(void);

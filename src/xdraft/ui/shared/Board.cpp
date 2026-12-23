@@ -42,6 +42,7 @@ void xdraft::ui::Board::reload_(void)
     this->_findings = xdraft::check::run_checks(project, this->_packs,
         {.view = this->_map ? "map" : "design", .trustFile = this->_trustFile, .scripts = false});
     this->_proposals = xdraft::model::list_proposals(this->_workspace.folder());
+    this->_gaps = xdraft::scan::gaps_of(project, this->_packs);
 }
 
 void xdraft::ui::Board::writable_(void) const
@@ -122,6 +123,24 @@ void xdraft::ui::Board::reject(std::string_view id)
 {
     xdraft::model::reject_proposal(this->_workspace.folder(), id);
     this->reload_();
+}
+
+xdraft::scan::Report xdraft::ui::Board::scan(void)
+{
+    const xdraft::scan::Report report = xdraft::scan::scan_project(this->_workspace, this->_author);
+
+    this->reload_();
+    return report;
+}
+
+// From the map view too: what is written is the design
+xdraft::model::Changeset xdraft::ui::Board::acceptGaps(const std::vector<std::string>& ids)
+{
+    const xdraft::model::Value ops = xdraft::scan::accept_operations(this->_workspace.project(), this->_packs, ids);
+    const xdraft::model::Changeset changes = this->_workspace.edit(ops, this->_author);
+
+    this->reload_();
+    return changes;
 }
 
 std::string xdraft::ui::Board::describe(const xdraft::model::Proposal& proposal)

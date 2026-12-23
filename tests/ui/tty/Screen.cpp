@@ -112,3 +112,20 @@ TEST(Screen, AcceptAProposal)
     EXPECT_TRUE(workspace.project().design.contains("A"));
     EXPECT_TRUE(xdraft::model::list_proposals(project.folder).empty());
 }
+
+TEST(Screen, AcceptAGap)
+{
+    const xdraft::test::Project project;
+    xdraft::model::Workspace workspace = project.workspace();
+    xdraft::model::Element element;
+    element.id = "B";
+    element.kind = "class";
+    (void)workspace.replaceMap({{"B", element}}, "test");
+    xdraft::tty::Screen screen(workspace, project.sandbox.path("trust.toml"), {});
+
+    press(screen, "4");
+    EXPECT_EQ(screen.tab(), xdraft::tty::Tab::Gaps);
+    EXPECT_NE(drawn(screen).find("not_in_design"), std::string::npos);
+    action(screen, "accept");
+    EXPECT_TRUE(workspace.project().design.contains("B"));
+}

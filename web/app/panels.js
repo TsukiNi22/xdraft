@@ -1,8 +1,8 @@
-/* xdraft web: the tree of the modules and the panel: details, checks, proposals */
+/* xdraft web: the tree of the modules and the panel: details, checks, proposals, gaps */
 "use strict";
 
 (function (x, xd) {
-    const TABS = ["details", "checks", "proposals"];
+    const TABS = ["details", "checks", "proposals", "gaps"];
     const ON_SELECTION = [["summary", "Summary"], ["member", "Add member"], ["member-del", "Remove member"],
         ["link", "Link"], ["unlink", "Unlink"], ["rename", "Rename"], ["delete", "Delete"]];
 
@@ -86,19 +86,51 @@
         ];
     }
 
+    /* The view that has the element: a gap may be about one that only the other has */
+    async function reveal(id) {
+        if (!xd.state.data.tree.some(line => line.id === id) && !await xd.change({ action: "map", map: !xd.state.data.map })) return;
+        xd.select(id);
+    }
+
+    function gaps() {
+        const list = xd.state.data.gaps;
+        const scan = x.button("Scan the code", { onclick: () => xd.run("scan") });
+        if (!list.length) return [x.h("p", { class: "muted", text: "No gap: the design and the map agree" }), x.h("div", { class: "row" }, scan)];
+
+        /* A gap that is gone is not chosen any more */
+        const chosen = xd.state.gaps = new Set(list.map(gap => gap.id).filter(id => xd.state.gaps.has(id)));
+        const rows = list.map(gap => x.h("tr", { title: `${gap.code}: ${gap.message}` },
+            x.h("td", null, x.h("input", {
+                type: "checkbox",
+                checked: chosen.has(gap.id),
+                "aria-label": `Choose: ${gap.message}`,
+                onchange: event => {
+                    if (event.target.checked) chosen.add(gap.id);
+                    else chosen.delete(gap.id);
+                },
+            })),
+            x.h("td", null, x.h("button", { type: "button", text: gap.element, onclick: () => reveal(gap.element) })),
+            x.h("td", { text: gap.message })));
+        const accept = x.button("Accept", { kind: "primary", onclick: () => xd.run("accept-gaps") });
+
+        return [x.h("div", { class: "table-wrap" }, x.h("table", { class: "table" }, x.h("tbody", null, ...rows))),
+            x.h("div", { class: "row" }, scan, accept)];
+    }
+
     let drawn = 0; /* a slower answer of an older draw is dropped */
 
     async function panel() {
         const data = xd.state.data;
         const turn = ++drawn;
-        const titles = { details: "Details", checks: `Checks (${data.findings.length})`, proposals: `Proposals (${data.proposals.length})` };
+        const titles = { details: "Details", checks: `Checks (${data.findings.length})`, proposals: `Proposals (${data.proposals.length})`, gaps: `Gaps (${data.gaps.length})` };
         const bar = x.segmented(TABS.map(id => ({ id, label: titles[id] })), xd.state.tab, id => {
             xd.state.tab = id;
             panel();
         }, "Panel");
 
         try {
-            const content = xd.state.tab === "checks" ? checks() : xd.state.tab === "proposals" ? proposals() : await details();
+            const lists = { checks, proposals, gaps };
+            const content = lists[xd.state.tab] ? lists[xd.state.tab]() : await details();
 
             if (turn === drawn) x.$("#panel").replaceChildren(bar, ...content);
         } catch (error) {

@@ -132,8 +132,8 @@ void xdraft::tty::Screen::drawStatus_(x::term::Grid& grid, const x::term::Rect& 
 std::optional<x::term::Point> xdraft::tty::Screen::draw(x::term::Grid& grid)
 {
     const x::term::Size size = grid.size();
-    const std::array<std::string, 3> tabs = {"Design", "Checks (" + std::to_string(this->_findings.size()) + ")",
-        "Proposals (" + std::to_string(this->_proposals.size()) + ")"};
+    const std::array<std::string, 4> tabs = {"Design", "Checks (" + std::to_string(this->_findings.size()) + ")",
+        "Proposals (" + std::to_string(this->_proposals.size()) + ")", "Gaps (" + std::to_string(this->_gaps.size()) + ")"};
     const x::term::Rect area{0, 1, size.cols, std::max(size.rows - 3, 0)};
     std::vector<x::term::Hint> hints;
 
@@ -153,6 +153,10 @@ std::optional<x::term::Point> xdraft::tty::Screen::draw(x::term::Grid& grid)
         case xdraft::tty::Tab::Proposals:
             this->drawProposals_(grid, area);
             hints = {{"enter", "changes", {}}, {"a", "accept", {}}, {"x", "reject", {}}};
+            break;
+        case xdraft::tty::Tab::Gaps:
+            this->drawGaps_(grid, area);
+            hints = {{"enter", "go to it", {}}, {"a", "accept", {}}, {"s", "scan", {}}};
             break;
     }
     hints.push_back({"?", "help", {}});

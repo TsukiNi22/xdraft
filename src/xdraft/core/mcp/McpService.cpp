@@ -26,6 +26,7 @@ File Description:
 #include "xdraft/core/model/outline.hpp"
 #include "xdraft/core/check/checks.hpp"
 #include "xdraft/core/model/codec.hpp"
+#include "xdraft/core/scan/gaps.hpp"
 #include <x/security/crypto/random.hpp>
 #include <x/app/paths/files.hpp>
 #include <x/mcp/schema.hpp>
@@ -135,6 +136,12 @@ void xdraft::mcp::McpService::addReadTools_(void)
             return xdraft::check::findings_text(xdraft::check::run_checks(this->_workspace.project(), this->packs_(),
                 {.view = arguments.value("view", "design")}));
         });
+    this->add_("gaps", "Differences between the design and the map, the code found by the scan",
+        x::mcp::object_schema(), READ, [this](const xdraft::model::Value&) -> std::string {
+            if (this->_workspace.project().map.empty()) return "no map: nothing was scanned yet";
+            const std::vector<xdraft::scan::Gap> gaps = xdraft::scan::gaps_of(this->_workspace.project(), this->packs_());
+            return gaps.empty() ? "no gap: the design and the map agree" : xdraft::scan::gaps_text(gaps);
+        });
     this->add_("packs", "Element kinds, their member kinds and fields, link kinds", x::mcp::object_schema(),
         READ, [this](const xdraft::model::Value&) {
             const xdraft::pack::PackSet packs = this->packs_();
@@ -186,7 +193,8 @@ x::mcp::Policy xdraft::mcp::McpService::policy(void)
     (void)this->_workspace.refresh();
     switch (this->_workspace.project().config.level) {
         case xdraft::model::McpLevel::None:
-            policy.denied = {"outline", "element", "search", "checks", "packs", "proposals", "propose", "apply"};
+            policy.denied = {"outline", "element", "search", "checks", "gaps", "packs", "proposals", "propose",
+                "apply"};
             break;
         case xdraft::model::McpLevel::Read:
             break; // the reading tools only

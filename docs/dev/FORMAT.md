@@ -13,6 +13,7 @@ MCP) reads and writes these files through the same core.
 ├── layout/{design,map}.toml  node positions, apart so model diffs stay clean
 ├── packs/*.toml              custom node packs of this project
 ├── versions/*.json           saved versions (design and map)
+├── scan.json                 what the last scan found beside the elements
 ├── proposals/*.json          edits proposed by an AI, waiting for you
 └── history/*.jsonl           journal of the edits: who, what, when
 ```
@@ -150,6 +151,39 @@ Every edit is a list of operations, the same for all front-ends. A list is appli
 | `remove` | removes an element or a module with its content, and the links to it |
 
 Node positions are not operations of the model: they go to `layout/`.
+
+## Scan
+
+`xdraft link-project <path>` records the folder of an existing project in `[link]` and enables the packs of its
+languages (C, C++, Python, Rust, JavaScript / TypeScript, and `react` for `.jsx` / `.tsx`). `--forget` drops the link,
+the map stays. `xdraft scan` reads the linked folder and replaces `map/`; `design/` is never touched.
+
+The scan parses, it never runs, builds or preprocesses anything of the project and uses no network. C and C++ are read
+through libclang when a `compile_commands.json` is in the folder or in its `build/`, only its include folders, defines
+and language standard being kept; tree-sitter reads everything else.
+
+Left out: symbolic links, dot folders, `*.xdraft`, `node_modules`, `__pycache__`, `vendor`, build folders and virtual
+environments, `*.min.js`, `*.d.ts`, what `exclude` matches, files over 1 MiB, and anything past 20000 files.
+
+The id of a scanned element is its folder, without the `strip` prefix, and its name. When the map changes, the former
+one is saved first as a version labelled `before scan`.
+
+`scan.json` holds `{"cycles": [[file, ...]]}`, the include cycles, reported by `xdraft check` as `include-cycle`.
+
+## Gaps
+
+A gap is a difference between the design and the map. None is computed while the map is empty. `xdraft gaps` lists
+them by id, `code:element` or `code:element:subject`; `xdraft accept <id>...` changes the design to match the code, as
+one edit that can be undone.
+
+| code | meaning | accepting it |
+|---|---|---|
+| `missing_in_code` | a designed element was not found | removes it from the design |
+| `not_in_design` | a public or internal element of the code | adds it, with its links |
+| `kind_differs` | not the same node type | takes the kind of the code |
+| `member_missing`, `member_extra` | a member on one side only | removes or adds it |
+| `member_differs` | same name, another signature | takes the one of the code |
+| `link_missing`, `link_extra` | a link on one side only | removes or adds it |
 
 ## Versions and proposals
 

@@ -25,6 +25,7 @@ File Description:
 #include "xdraft/core/model/codec.hpp"
 #include "xdraft/core/model/ids.hpp"
 #include <x/app/settings/Document.hpp>
+#include <x/app/paths/files.hpp>
 #include <system_error>
 #include <algorithm>
 #include <format>
@@ -107,6 +108,25 @@ static xdraft::model::Positions load_positions(const std::filesystem::path& file
     return positions;
 }
 
+// scan.json is written by the scan: a file that can't be read gives no cycle
+static std::vector<std::vector<std::string>> load_cycles(const std::filesystem::path& folder)
+{
+    std::vector<std::vector<std::string>> cycles;
+    const std::optional<std::string> content = x::app::read_file(folder / "scan.json");
+
+    if (!content.has_value()) return cycles;
+
+    const xdraft::model::Value value = xdraft::model::Value::parse(*content, nullptr, false);
+    if (!value.is_object() || !value.contains("cycles") || !value.at("cycles").is_array()) return cycles;
+    for (const xdraft::model::Value& cycle: value.at("cycles")) {
+        std::vector<std::string> path;
+        for (const xdraft::model::Value& file: cycle)
+            if (file.is_string()) path.push_back(file.get<std::string>());
+        if (!path.empty()) cycles.push_back(std::move(path));
+    }
+    return cycles;
+}
+
 xdraft::model::Project xdraft::model::load_project(const std::filesystem::path& folder)
 {
     xdraft::model::Project project;
@@ -117,6 +137,7 @@ xdraft::model::Project xdraft::model::load_project(const std::filesystem::path& 
     project.config = xdraft::model::config_from(document.values(), (folder / PROJECT_FILE).string());
     project.design = load_view(folder / "design");
     project.map = load_view(folder / "map");
+    project.cycles = load_cycles(folder);
     for (const char* view: {"design", "map"})
         project.layout[view] = load_positions(folder / "layout" / (std::string(view) + ".toml"));
     return project;
@@ -176,6 +197,7 @@ std::string xdraft::model::signature(const std::filesystem::path& folder)
     };
 
     add(folder / PROJECT_FILE);
+    add(folder / "scan.json"); // include cycles of the last scan
     for (const char* sub: {"design", "map", "layout", "packs"}) {
         std::filesystem::recursive_directory_iterator it(folder / sub, error);
         for (; !error && it != std::filesystem::recursive_directory_iterator(); it.increment(error))
@@ -249,6 +271,11 @@ void xdraft::model::write_positions(const std::filesystem::path& folder, std::st
         all[id] = {position.x, position.y};
     document.values()["positions"] = all;
     document.save();
+}
+
+void xdraft::model::write_cycles(const std::filesystem::path& folder, const std::vector<std::vector<std::string>>& cycles)
+{
+    x::app::write_file(folder / "scan.json", xdraft::model::Value{{"cycles", cycles}}.dump(2) + "\n", x::app::Access::Shared);
 }
 
 void xdraft::model::write_setting(const std::filesystem::path& folder, std::string_view key, const xdraft::model::Value& value)

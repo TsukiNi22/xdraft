@@ -10,6 +10,7 @@ window.xd = window.xd || {};
         selected: "",
         tab: "details",
         proposal: "",
+        gaps: new Set(), /* chosen ones */
         wanted: "",
         found: null, /* ids kept by the search, null: every one */
         dragging: false,

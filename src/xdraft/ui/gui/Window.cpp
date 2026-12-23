@@ -43,8 +43,8 @@ File Description:
 static constexpr int REFRESH_MS = 1000; // another editor or an AI may change the files
 
 // Actions of the toolbar, an empty one is a separator
-static constexpr std::array<std::string_view, 15> BAR = {
-    "new", "link", "delete", "", "undo", "redo", "", "check", "view", "proposals", "", "open", "project", "", "help",
+static constexpr std::array<std::string_view, 17> BAR = {
+    "new", "link", "delete", "", "undo", "redo", "", "check", "view", "proposals", "gaps", "scan", "", "open", "project", "", "help",
 };
 // Shared actions of the window that the help of the terminal does not list
 static constexpr std::array<std::string_view, 3> WINDOW_ONLY = {"close", "zoom-in", "zoom-out"};
@@ -312,9 +312,10 @@ void xdraft::gui::Window::refresh_(void)
 
     const xdraft::ui::Board& board = page->board();
     this->setWindowTitle(text_of(board.project().config.name) + " - xdraft");
-    this->statusBar()->showMessage(QString("%1 · %2 elements · %3 findings · %4 proposals")
+    this->statusBar()->showMessage(QString("%1 · %2 elements · %3 findings · %4 proposals · %5 gaps")
         .arg(board.map() ? "Map" : "Design")
         .arg(static_cast<qulonglong>(board.elements().size()))
         .arg(static_cast<qulonglong>(board.findings().size()))
-        .arg(static_cast<qulonglong>(board.proposals().size())));
+        .arg(static_cast<qulonglong>(board.proposals().size()))
+        .arg(static_cast<qulonglong>(board.gaps().size())));
 }

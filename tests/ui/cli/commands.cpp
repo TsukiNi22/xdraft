@@ -21,6 +21,7 @@ File Description:
 #include "xdraft/core/model/proposals.hpp"
 #include "xdraft/ui/cli/commands.hpp"
 #include "support/Project.hpp"
+#include <fstream>
 #include <sstream>
 
 // One command line, run in the sandbox of the project
@@ -170,4 +171,21 @@ TEST(Commands, AddACustomPack)
     EXPECT_CODE(run(project, {"packs", "drop", "game"}), UnknownId);
     EXPECT_TRUE(has(run(project, {"packs", "use", "game"}).output, "game"));
     EXPECT_CODE(run(project, {"packs", "use", "nothing"}), UnknownId);
+}
+
+TEST(Commands, ScanAProjectAndAcceptItsGaps)
+{
+    const xdraft::test::Project project;
+    std::filesystem::create_directories(project.sandbox.path("code") / "app");
+    std::ofstream(project.sandbox.path("code") / "app" / "models.py", std::ios::binary) << "class Item:\n    pass\n";
+
+    EXPECT_NE(run(project, {"gaps"}).code, 0); // nothing was scanned yet
+    EXPECT_TRUE(has(run(project, {"link-project", project.sandbox.path("code").string()}).output, "pack enabled: python"));
+    EXPECT_TRUE(has(run(project, {"scan"}).output, "1 file(s)"));
+    EXPECT_TRUE(has(run(project, {"gaps"}).output, "not_in_design:app/Item"));
+    EXPECT_EQ(run(project, {"accept", "not_in_design:app/Item"}).code, 0);
+    EXPECT_TRUE(project.workspace().project().design.contains("app/Item"));
+    EXPECT_TRUE(has(run(project, {"gaps"}).output, "no gap"));
+    EXPECT_EQ(run(project, {"link-project", "--forget"}).code, 0);
+    EXPECT_NE(run(project, {"scan"}).code, 0);
 }

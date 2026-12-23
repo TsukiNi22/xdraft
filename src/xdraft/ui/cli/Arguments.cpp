@@ -56,6 +56,10 @@ static const char* const DESCRIPTION =
     "  xdraft history                      last edits (--count)\n"
     "  xdraft packs [new|use|drop <name>]  node packs of the project, `new` writes a custom one\n"
     "  xdraft packs [import <file>|export <name> <file>]\n"
+    "  xdraft link-project <path>          link the code to scan (--forget)\n"
+    "  xdraft scan                         read the linked code into the map\n"
+    "  xdraft gaps                         differences between the design and the map\n"
+    "  xdraft accept <gap>...              make the design follow the code\n"
     "  xdraft level [none|read|propose|write]   what an AI may do\n"
     "  xdraft mcp                          MCP server on stdio (--http, --port)\n"
     "  xdraft paths                        the folders used";
@@ -76,7 +80,7 @@ static void setup_parser(utils::arguments::ArgParser& parser)
     parser.setFlag("yes", {"y", "", "yes", ""}, {}, "Don't ask before removing");
     parser.setFlag("force", {"f", "", "force", ""}, {}, "Replace what already exists (packs import)");
     parser.setFlag("scripts", {"", "", "scripts", ""}, {}, "Run the trusted script rules too (check)");
-    parser.setFlag("forget", {"", "", "forget", ""}, {}, "Trust no script of the project any more (trust)");
+    parser.setFlag("forget", {"", "", "forget", ""}, {}, "Trust no script any more (trust), unlink the code (link-project)");
     parser.setFlag("http", {"", "", "http", ""}, {}, "MCP over HTTP on the loopback, with a token (mcp)");
     parser.setFlag("port", {"p", "", "port", "XDRAFT_PORT"}, {{"port", true, utils::arguments::defaultSizetParsingHook}}, "Port of the HTTP server (default: any free one)");
     x::app::add_common_flags(parser, x::app::CommonFlag::Tty | x::app::CommonFlag::Gui | x::app::CommonFlag::Web

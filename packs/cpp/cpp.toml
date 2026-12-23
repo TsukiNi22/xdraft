@@ -2,7 +2,7 @@
 name = "cpp"
 title = "C++"
 version = "1"
-requires = ["object"]
+requires = ["object", "functional"]
 builtins = [
     "std::*", "size_t", "void", "bool", "char", "short", "int", "long", "unsigned", "signed", "float",
     "double", "auto", "int8_t", "int16_t", "int32_t", "int64_t", "uint8_t", "uint16_t", "uint32_t",

@@ -28,6 +28,7 @@ File Description:
 #include "xdraft/core/model/ids.hpp"
 #include "xdraft/ui/gui/dialogs.hpp"
 #include <x/ui/widgets/controls.hpp>
+#include <QApplication>
 #include <algorithm>
 #include <array>
 
@@ -81,6 +82,9 @@ void xdraft::gui::ProjectPage::act(std::string_view action)
         else if (action == "accept") this->decide_(true);
         else if (action == "reject") this->decide_(false);
         else if (action == "proposals") this->_side->setCurrentIndex(2);
+        else if (action == "gaps") this->_side->setCurrentIndex(3);
+        else if (action == "scan") this->scan_();
+        else if (action == "accept-gap") this->acceptGaps_();
         else if (action == "zoom-in") this->_canvas->zoom(1.2);
         else if (action == "zoom-out") this->_canvas->zoom(1.0 / 1.2);
         else if (action == "search") this->focusSearch_();
@@ -264,4 +268,39 @@ void xdraft::gui::ProjectPage::decide_(const bool accept)
     if (!x::ui::confirm(this->window(), this->_texts, "Reject this proposal?", "It is deleted.", true)) return;
     this->_board.reject(id);
     this->reload();
+}
+
+// From the map view too: what changes is the design
+void xdraft::gui::ProjectPage::acceptGaps_(void)
+{
+    std::vector<std::string> ids;
+
+    for (const QTreeWidgetItem* item: this->_gaps->selectedItems())
+        ids.push_back(item->data(1, Qt::UserRole).toString().toStdString());
+    if (ids.empty()) {
+        this->toast_("Choose a gap first", x::ui::Tone::Muted);
+        return;
+    }
+
+    const std::size_t count = this->_board.acceptGaps(ids).size();
+
+    this->reload();
+    if (count == 0) this->toast_("Nothing changed", x::ui::Tone::Muted);
+    else this->toast_("Accepted: undo takes it back", x::ui::Tone::Ok);
+}
+
+void xdraft::gui::ProjectPage::scan_(void)
+{
+    QApplication::setOverrideCursor(Qt::WaitCursor);
+    try {
+        const xdraft::scan::Report report = this->_board.scan();
+
+        QApplication::restoreOverrideCursor();
+        this->reload();
+        this->_side->setCurrentIndex(3);
+        this->toast_(text_of(xdraft::scan::report_text(report)), x::ui::Tone::Ok);
+    } catch (...) {
+        QApplication::restoreOverrideCursor();
+        throw; // shown by attempt_
+    }
 }

@@ -48,6 +48,9 @@ class WebService {
         /* state */
         _nodiscard xdraft::model::Value findings_(void) const;
         _nodiscard xdraft::model::Value proposals_(void);
+        _nodiscard xdraft::model::Value gaps_(void) const;
+        _nodiscard xdraft::model::Value scan_(void);
+        _nodiscard xdraft::model::Value acceptGaps_(const xdraft::model::Value& ids);
         _nodiscard xdraft::model::Value types_(void) const;
         /* actions */
         _nodiscard xdraft::model::Value element_(const std::string& id) const;

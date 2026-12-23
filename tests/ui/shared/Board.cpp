@@ -84,3 +84,19 @@ TEST(Board, SeesTheEditsAndProposalsOfOthers)
     EXPECT_TRUE(board.elements().contains("B"));
     EXPECT_TRUE(board.proposals().empty());
 }
+
+TEST(Board, AcceptsAGapFromTheMapView)
+{
+    const xdraft::test::Project project;
+    xdraft::model::Workspace other = project.workspace();
+    xdraft::model::Element element;
+    element.id = "B";
+    element.kind = "class";
+    (void)other.replaceMap({{"B", element}}, "test");
+    xdraft::ui::Board board = board_of(project);
+
+    ASSERT_EQ(board.gaps().size(), 1U);
+    board.setMap(true);
+    EXPECT_EQ(board.acceptGaps({"not_in_design:B"}).size(), 1U);
+    EXPECT_TRUE(board.gaps().empty());
+}

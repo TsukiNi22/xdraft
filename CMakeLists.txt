@@ -1,13 +1,15 @@
 cmake_minimum_required(VERSION 3.20)
 set(TARGET xdraft)
 set(CMAKE_CXX_COMPILER clang++)
-project(${TARGET} VERSION 0.4.0 LANGUAGES CXX)
+set(CMAKE_C_COMPILER clang) # tree-sitter and its grammars
+project(${TARGET} VERSION 1.0.0 LANGUAGES C CXX)
 
 # =========================
 # Options
 # =========================
 option(XDRAFT_STABLE_RELEASE "Channel as stable release" OFF)
 option(XDRAFT_GUI "Build the Qt node editor, when Qt and x::ui are there" ON)
+option(XDRAFT_LIBCLANG "Read C++ with libclang and compile_commands.json, when it is there" ON)
 option(BUILD_TESTS "Build unit tests" OFF)
 
 # =========================
@@ -31,6 +33,14 @@ if(XDRAFT_GUI)
     find_package(libx 0.6 CONFIG QUIET OPTIONAL_COMPONENTS ui) # Qt6 widgets of the node editor
     if(NOT TARGET x::ui)
         message(STATUS "x::ui not found: xdraft is built without the Qt editor")
+    endif()
+endif()
+
+if(XDRAFT_LIBCLANG)
+    find_path(LIBCLANG_INCLUDE clang-c/Index.h HINTS /usr/lib64/llvm/include /usr/lib/llvm/include)
+    find_library(LIBCLANG_LIBRARY NAMES clang libclang HINTS /usr/lib64/llvm/lib64 /usr/lib/llvm/lib)
+    if(NOT LIBCLANG_INCLUDE OR NOT LIBCLANG_LIBRARY)
+        message(STATUS "libclang not found: C++ is read by tree-sitter only")
     endif()
 endif()
 
@@ -88,8 +98,27 @@ set(SRC_CORE
     src/xdraft/core/check/structure.cpp
     src/xdraft/core/check/trust.cpp
 
+    # Scan
+    src/xdraft/core/scan/assemble.cpp
+    src/xdraft/core/scan/files.cpp
+    src/xdraft/core/scan/gaps.cpp
+    src/xdraft/core/scan/includes.cpp
+    src/xdraft/core/scan/Scanner.cpp
+    src/xdraft/core/scan/syntax.cpp
+    src/xdraft/core/scan/TreeSitterParser.cpp
+
+    ## Scan (sub-part: languages)
+    src/xdraft/core/scan/languages/c_family.cpp
+    src/xdraft/core/scan/languages/python.cpp
+    src/xdraft/core/scan/languages/rust.cpp
+    src/xdraft/core/scan/languages/script.cpp
+
     # MCP
     src/xdraft/core/mcp/McpService.cpp
+)
+set(SRC_LIBCLANG
+    # Scan of C++ with libclang
+    src/xdraft/core/scan/ClangParser.cpp
 )
 
 set(SRC_FRONT
@@ -106,10 +135,12 @@ set(SRC_FRONT
     src/xdraft/ui/cli/model_commands.cpp
     src/xdraft/ui/cli/pack_commands.cpp
     src/xdraft/ui/cli/record_commands.cpp
+    src/xdraft/ui/cli/scan_commands.cpp
 
     # Terminal editor
     src/xdraft/ui/tty/draw.cpp
     src/xdraft/ui/tty/edits.cpp
+    src/xdraft/ui/tty/gaps.cpp
     src/xdraft/ui/tty/run.cpp
     src/xdraft/ui/tty/Screen.cpp
 
@@ -136,7 +167,15 @@ set(SRC
     src/xdraft/App.cpp
 )
 
+include(cmake/treesitter.cmake)
+
 add_library(${TARGET}_core STATIC ${SRC_CORE})
+if(XDRAFT_LIBCLANG AND LIBCLANG_INCLUDE AND LIBCLANG_LIBRARY)
+    target_sources(${TARGET}_core PRIVATE ${SRC_LIBCLANG})
+    target_include_directories(${TARGET}_core SYSTEM PRIVATE ${LIBCLANG_INCLUDE})
+    target_link_libraries(${TARGET}_core PRIVATE ${LIBCLANG_LIBRARY})
+    target_compile_definitions(${TARGET}_core PRIVATE XDRAFT_LIBCLANG)
+endif()
 add_library(${TARGET}_front STATIC ${SRC_FRONT})
 add_executable(${TARGET} ${SRC})
 if(XDRAFT_GUI AND TARGET x::ui)
@@ -165,6 +204,7 @@ target_link_libraries(${TARGET}_core PUBLIC
     x::security
     x::mcp
 )
+target_link_libraries(${TARGET}_core PRIVATE ${TARGET}_tree_sitter)
 target_link_libraries(${TARGET}_front PUBLIC
     ${TARGET}_core
     x::design
@@ -209,7 +249,7 @@ install(FILES LICENSE DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/${TARGET})
 # Utils
 # =========================
 add_custom_target(get_unregistered_files
-    COMMAND bash cmake/scripts/check_files.sh unregistered ${SRC} ${SRC_CORE} ${SRC_FRONT} ${SRC_GUI}
+    COMMAND bash cmake/scripts/check_files.sh unregistered ${SRC} ${SRC_CORE} ${SRC_LIBCLANG} ${SRC_FRONT} ${SRC_GUI}
     WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
     VERBATIM
 )

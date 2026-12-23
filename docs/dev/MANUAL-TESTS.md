@@ -29,3 +29,9 @@ What the unit tests cannot cover. Run on a scratch project.
 2. Ask it to design two classes that inherit from each other: the check reports the cycle.
 3. At level `propose`, its writes wait in `xdraft proposals`; at `read`, they are refused.
 4. `xdraft mcp --http`: a request without the printed token is refused.
+
+## Scan
+1. `xdraft link-project <path>` on a real repository of each language, then `xdraft scan`: the map holds its classes and functions.
+2. The same on a C++ project with and without `compile_commands.json`.
+3. `xdraft gaps` after designing part of it: accept some from each editor, undo works.
+4. Scan twice with a change between: the former map is listed by the versions.

@@ -29,7 +29,9 @@ File Description:
     #include "../../core/model/Workspace.hpp"      // xdraft::model::Workspace
     #include "../../core/check/CheckType.hpp"      // xdraft::check::Finding
     #include "../../core/view/ViewType.hpp"        // xdraft::view::View
+    #include "../../core/scan/Scanner.hpp"         // xdraft::scan::Report
     #include "../../core/pack/PackSet.hpp"         // xdraft::pack::PackSet
+    #include "../../core/scan/gaps.hpp"            // xdraft::scan::Gap
     #include <string_view>                         // std::string_view
     #include <filesystem>                          // std::filesystem::path
     #include <string>                              // std::string
@@ -49,6 +51,7 @@ class Board {
         xdraft::pack::PackSet _packs;
         std::vector<xdraft::check::Finding> _findings;
         std::vector<xdraft::model::Proposal> _proposals;
+        std::vector<xdraft::scan::Gap> _gaps; // of the design and the map
         bool _map = false; // the map of the code instead of the design
         // ---------- Pre-Function -------- //
         void reload_(void);
@@ -66,6 +69,9 @@ class Board {
         /* proposals */
         xdraft::model::Changeset accept(std::string_view id);
         void reject(std::string_view id);
+        /* code */
+        xdraft::scan::Report scan(void); // the linked code into the map
+        xdraft::model::Changeset acceptGaps(const std::vector<std::string>& ids); // the design follows the code
         /* getter */
         _nodiscard xdraft::view::View view(void) const;
         _nodiscard std::string describe(const xdraft::model::Proposal& proposal); // what accepting it would change
@@ -78,6 +84,7 @@ class Board {
         _nodiscard inline const xdraft::pack::PackSet& packs(void) const                    {return this->_packs;};
         _nodiscard inline const std::vector<xdraft::check::Finding>& findings(void) const   {return this->_findings;};
         _nodiscard inline const std::vector<xdraft::model::Proposal>& proposals(void) const {return this->_proposals;};
+        _nodiscard inline const std::vector<xdraft::scan::Gap>& gaps(void) const            {return this->_gaps;};
         _nodiscard inline const std::string& stamp(void) const                              {return this->_workspace.stamp();};
         _nodiscard inline bool canUndo(void) const                                          {return this->_workspace.canUndo();};
         _nodiscard inline bool canRedo(void) const                                          {return this->_workspace.canRedo();};

@@ -140,6 +140,25 @@
             await xd.change({ action: "reject", id: chosen.id });
     }
 
+    async function scan() {
+        const answer = await xd.change({ action: "scan" });
+        if (!answer) return;
+
+        x.toast(answer.text, "ok", 8000);
+        await xd.panels.show("gaps");
+    }
+
+    /* From the map view too: what changes is the design */
+    async function acceptGaps() {
+        if (!xd.state.gaps.size) {
+            x.toast("Choose a gap first", "");
+            return;
+        }
+
+        const answer = await xd.change({ action: "accept-gaps", ids: [...xd.state.gaps] });
+        if (answer) x.toast(answer.changed ? "Accepted: undo takes it back" : "Nothing changed", answer.changed ? "ok" : "");
+    }
+
     function help() {
         const rows = xd.state.setup.actions.filter(action => action.keys.length).map(action => x.h("tr", null,
             x.h("td", { text: action.label }),
@@ -158,6 +177,9 @@
         redo: () => history("redo"),
         check: () => xd.panels.show("checks"),
         proposals: () => xd.panels.show("proposals"),
+        gaps: () => xd.panels.show("gaps"),
+        scan,
+        "accept-gaps": acceptGaps,
         view: () => xd.change({ action: "map", map: !xd.state.data.map }),
         accept: () => decide(true),
         reject: () => decide(false),

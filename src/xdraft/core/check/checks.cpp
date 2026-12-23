@@ -22,6 +22,7 @@ File Description:
 #include <utils/utils.hpp>
 #include "xdraft/core/check/checks.hpp"
 #include "xdraft/core/check/passes.hpp"
+#include "xdraft/core/check/graph.hpp"
 #include <algorithm>
 #include <tuple>
 
@@ -29,6 +30,17 @@ static int rank_of(const std::string& severity)
 {
     if (severity == "error") return 0;
     return severity == "warning" ? 1 : 2;
+}
+
+// Found by the scan: the files are not elements, the element of the first one carries the finding
+static void check_includes(const xdraft::model::Project& project, std::vector<xdraft::check::Finding>& findings)
+{
+    for (const std::vector<std::string>& cycle: project.cycles) {
+        const auto it = std::ranges::find_if(project.map,
+            [&cycle](const std::pair<const std::string, xdraft::model::Element>& entry) {return entry.second.source.file == cycle.front();});
+        findings.push_back({"warning", "include-cycle", it == project.map.end() ? std::string() : it->first,
+            "files include each other: " + xdraft::check::path_text(cycle), {}});
+    }
 }
 
 std::vector<xdraft::check::Finding> xdraft::check::run_checks(const xdraft::model::Project& project,
@@ -42,6 +54,7 @@ std::vector<xdraft::check::Finding> xdraft::check::run_checks(const xdraft::mode
     xdraft::check::check_semantics(context, findings);
     xdraft::check::check_rules(context, findings);
     xdraft::check::check_scripts(context, project.folder, options, findings);
+    if (options.view == "map") check_includes(project, findings);
     std::ranges::stable_sort(findings, [](const xdraft::check::Finding& a, const xdraft::check::Finding& b) {
         return std::make_tuple(rank_of(a.severity), a.element) < std::make_tuple(rank_of(b.severity), b.element);
     });

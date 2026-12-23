@@ -27,9 +27,11 @@ File Description:
 #include "xdraft/core/view/tree.hpp"
 #include "xdraft/core/view/view.hpp"
 #include "xdraft/ui/actions.hpp"
+#include <algorithm>
 #include <iostream>
 #include <utility>
 #include <string>
+#include <vector>
 
 static constexpr std::string_view AUTHOR = "web";
 
@@ -80,6 +82,34 @@ xdraft::model::Value xdraft::web::WebService::proposals_(void)
     return list;
 }
 
+xdraft::model::Value xdraft::web::WebService::gaps_(void) const
+{
+    xdraft::model::Value list = xdraft::model::Value::array();
+
+    for (const xdraft::scan::Gap& gap: this->_board.gaps())
+        list.push_back({{"id", xdraft::scan::id_of(gap)}, {"code", gap.code}, {"element", gap.element}, {"message", gap.message}});
+    return list;
+}
+
+xdraft::model::Value xdraft::web::WebService::scan_(void)
+{
+    const xdraft::scan::Report report = this->_board.scan();
+
+    ++this->_revision;
+    return {{"text", xdraft::scan::report_text(report)}};
+}
+
+xdraft::model::Value xdraft::web::WebService::acceptGaps_(const xdraft::model::Value& ids)
+{
+    if (!ids.is_array() || !std::ranges::all_of(ids, [](const xdraft::model::Value& id) {return id.is_string();}))
+        throw utils::exception::ErrorException(utils::exception::InternalCode::InvalidArgument, "ids: a list of gaps");
+
+    const std::size_t count = this->_board.acceptGaps(ids.get<std::vector<std::string>>()).size();
+
+    ++this->_revision;
+    return {{"changed", count != 0}};
+}
+
 xdraft::model::Value xdraft::web::WebService::types_(void) const
 {
     xdraft::model::Value nodes = xdraft::model::Value::array();
@@ -120,6 +150,7 @@ xdraft::model::Value xdraft::web::WebService::state(const std::uint64_t since)
         {"view", xdraft::view::to_value(this->_board.view())},
         {"findings", this->findings_()},
         {"proposals", this->proposals_()},
+        {"gaps", this->gaps_()},
         {"types", this->types_()},
     };
 }
@@ -196,6 +227,8 @@ xdraft::model::Value xdraft::web::WebService::act(const xdraft::model::Value& re
         return this->edit_({{"op", "member_put"}, {"id", text(request, "id")}, {"member", xdraft::model::to_value(member)}});
     }
     if (action == "theme") return this->theme_(text(request, "mode"));
+    if (action == "scan") return this->scan_();
+    if (action == "accept-gaps") return this->acceptGaps_(value_at(request, "ids"));
 
     // What follows changes what is shown
     if (action == "move") this->_board.move(text(request, "id"), value_at(request, "dx").get<double>(), value_at(request, "dy").get<double>());

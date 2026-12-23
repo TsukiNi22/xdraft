@@ -40,6 +40,10 @@ set(SRC_TESTS
     # Core (sub-part: mcp)
     core/mcp/McpService.cpp
 
+    # Core (sub-part: scan)
+    core/scan/gaps.cpp
+    core/scan/Scanner.cpp
+
     # Ui
     ui/cli/commands.cpp
     ui/shared/Board.cpp

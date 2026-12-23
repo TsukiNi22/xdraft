@@ -14,6 +14,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.0.0]
+
+### Added
+- Scan of an existing project (`xdraft link-project`, `xdraft scan`): C, C++, Python, Rust, JavaScript / TypeScript, with tree-sitter, and libclang for C and C++ when a `compile_commands.json` is found
+- Gaps between the design and the code (`xdraft gaps`, `xdraft accept`), in the three editors and as an MCP reading tool
+- Include cycles found by the scan, reported by the checks
+- The former map is saved as a version before a scan changes it
+
 ## [0.4.0]
 
 ### Added

@@ -28,6 +28,7 @@ File Description:
     #include "../../core/model/proposals.hpp"       // xdraft::model::Proposal, Workspace
     #include "../../core/check/CheckType.hpp"       // xdraft::check::Finding
     #include "../../core/pack/PackSet.hpp"          // xdraft::pack::PackSet
+    #include "../../core/scan/gaps.hpp"             // xdraft::scan::Gap
     #include <x/term/tui/terminal/capabilities.hpp> // x::term::Capabilities
     #include <x/term/tui/widget/Dialog.hpp>         // x::term::Dialog
     #include <x/term/tui/theme/Theme.hpp>           // x::term::Theme, Tone
@@ -50,7 +51,14 @@ enum class Tab {
     Tree,
     Checks,
     Proposals,
+    Gaps,
 };
+
+    //----------------------------------------------------------------//
+    /* PROTOTYPE */
+
+// A key of one of the actions shared by the editors
+bool is_action(const x::term::Event& event, std::string_view id);
 
     //----------------------------------------------------------------//
     /* CLASS */
@@ -73,9 +81,11 @@ class Screen {
         std::vector<std::string> _ids; // rows of the tree
         std::vector<xdraft::check::Finding> _findings;
         std::vector<xdraft::model::Proposal> _proposals;
+        std::vector<xdraft::scan::Gap> _gaps; // of the design and the map
         x::term::List _tree;
         x::term::List _checks;
         x::term::List _waiting; // proposals
+        x::term::List _differences; // gaps
         x::term::Hits _hits;
         int _scroll = 0; // of the details
         std::optional<x::term::Dialog> _dialog;
@@ -97,11 +107,14 @@ class Screen {
         void editEvent_(const x::term::Event& event);
         void checksEvent_(const x::term::Event& event);
         void proposalsEvent_(const x::term::Event& event);
+        void gapsEvent_(const x::term::Event& event);
+        void scan_(void); // the linked code into the map
         void help_(void);
         /* drawing */
         void drawTree_(x::term::Grid& grid, const x::term::Rect& area);
         void drawChecks_(x::term::Grid& grid, const x::term::Rect& area);
         void drawProposals_(x::term::Grid& grid, const x::term::Rect& area);
+        void drawGaps_(x::term::Grid& grid, const x::term::Rect& area);
         void drawStatus_(x::term::Grid& grid, const x::term::Rect& row);
 
         // ------------ Function ---------- //

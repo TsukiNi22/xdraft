@@ -29,12 +29,12 @@ File Description:
 #include <x/app/text.hpp>
 #include <algorithm>
 
-// A key of one of the actions shared by the editors
-static bool is_action(const x::term::Event& event, std::string_view id)
+static constexpr int TABS = 4;
+
+bool xdraft::tty::is_action(const x::term::Event& event, std::string_view id)
 {
-    for (const std::string& key: xdraft::ui::keys_of(id, xdraft::ui::Front::Tty))
-        if (x::term::is_key(event, key)) return true;
-    return false;
+    return std::ranges::any_of(xdraft::ui::keys_of(id, xdraft::ui::Front::Tty),
+        [&event](const std::string& key) {return x::term::is_key(event, key);});
 }
 
 xdraft::tty::Screen::Screen(xdraft::model::Workspace& workspace, std::filesystem::path trustFile,
@@ -79,6 +79,8 @@ void xdraft::tty::Screen::reload_(void)
     this->_checks.resize(this->_findings.size());
     this->_proposals = xdraft::model::list_proposals(this->_workspace.folder());
     this->_waiting.resize(this->_proposals.size());
+    this->_gaps = xdraft::scan::gaps_of(this->_workspace.project(), this->_packs);
+    this->_differences.resize(this->_gaps.size());
 }
 
 bool xdraft::tty::Screen::refresh(void)
@@ -117,7 +119,7 @@ void xdraft::tty::Screen::help_(void)
         keys.resize(std::max<std::size_t>(keys.size() + 1, 14), ' ');
         lines.push_back(keys + xdraft::ui::label_of(id));
     }
-    lines.push_back("1 2 3         Design, checks, proposals");
+    lines.push_back("1 2 3 4       Design, checks, proposals, gaps");
     lines.push_back("J K           Scroll the details");
     this->_dialog = x::term::Dialog::text("Keys", std::move(lines));
 }
@@ -129,10 +131,12 @@ bool xdraft::tty::Screen::common_(const x::term::Event& event)
     else if (x::term::is_key(event, "1")) this->_tab = xdraft::tty::Tab::Tree;
     else if (is_action(event, "check") || x::term::is_key(event, "2")) this->_tab = xdraft::tty::Tab::Checks;
     else if (is_action(event, "proposals") || x::term::is_key(event, "3")) this->_tab = xdraft::tty::Tab::Proposals;
+    else if (is_action(event, "gaps") || x::term::is_key(event, "4")) this->_tab = xdraft::tty::Tab::Gaps;
+    else if (is_action(event, "scan")) this->scan_();
     else if (is_action(event, "tab-next") || x::term::is_key(event, "tab"))
-        this->_tab = static_cast<xdraft::tty::Tab>((static_cast<int>(this->_tab) + 1) % 3);
+        this->_tab = static_cast<xdraft::tty::Tab>((static_cast<int>(this->_tab) + 1) % TABS);
     else if (is_action(event, "tab-previous") || x::term::is_key(event, "shift+tab"))
-        this->_tab = static_cast<xdraft::tty::Tab>((static_cast<int>(this->_tab) + 2) % 3);
+        this->_tab = static_cast<xdraft::tty::Tab>((static_cast<int>(this->_tab) + TABS - 1) % TABS);
     else if (is_action(event, "view")) {
         this->_map = !this->_map;
         this->reload_();
@@ -172,6 +176,7 @@ void xdraft::tty::Screen::handle(const x::term::Event& event)
             case xdraft::tty::Tab::Tree:      this->treeEvent_(event);      break;
             case xdraft::tty::Tab::Checks:    this->checksEvent_(event);    break;
             case xdraft::tty::Tab::Proposals: this->proposalsEvent_(event); break;
+            case xdraft::tty::Tab::Gaps:      this->gapsEvent_(event);      break;
         }
     });
 }

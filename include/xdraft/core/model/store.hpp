@@ -47,6 +47,7 @@ std::string signature(const std::filesystem::path& folder); // changes when a fi
 void write_elements(const std::filesystem::path& folder, std::string_view view, const xdraft::model::Changeset& changes);
 void write_positions(const std::filesystem::path& folder, std::string_view view, const xdraft::model::Positions& positions);
 void write_setting(const std::filesystem::path& folder, std::string_view key, const xdraft::model::Value& value); // of project.toml
+void write_cycles(const std::filesystem::path& folder, const std::vector<std::vector<std::string>>& cycles); // scan.json
 
 } // namespace end
 

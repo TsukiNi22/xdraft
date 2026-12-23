@@ -88,6 +88,40 @@ QWidget* xdraft::gui::ProjectPage::buildElement_(void)
     return tab;
 }
 
+QWidget* xdraft::gui::ProjectPage::buildGaps_(void)
+{
+    QWidget* tab = new QWidget(this);
+    QVBoxLayout* column = new QVBoxLayout(tab);
+    QHBoxLayout* row = new QHBoxLayout();
+    QPushButton* scan = x::ui::make_button("Scan the code");
+    QPushButton* accept = x::ui::make_button("Accept", x::ui::ButtonKind::Primary);
+
+    this->_gaps = new QTreeWidget(tab);
+    this->_gaps->setHeaderLabels({"Element", "Gap"});
+    this->_gaps->setRootIsDecorated(false);
+    this->_gaps->setSelectionMode(QAbstractItemView::ExtendedSelection);
+    this->_gaps->setWordWrap(true);
+    this->_gaps->setAccessibleName("Gaps between the design and the code");
+    x::ui::decorate_view(this->_gaps);
+    accept->setToolTip("The design follows the code for the chosen gaps");
+    row->addWidget(scan);
+    row->addStretch(1);
+    row->addWidget(accept);
+    column->addWidget(this->_gaps, 1);
+    column->addLayout(row);
+
+    QObject::connect(this->_gaps, &QTreeWidget::itemActivated, this, [this](QTreeWidgetItem* item) {
+        const std::string id = item->data(0, Qt::UserRole).toString().toStdString();
+
+        // Only the map has it: show the map
+        if (!this->_board.elements().contains(id)) this->act("view");
+        this->select(id);
+    });
+    QObject::connect(scan, &QPushButton::clicked, this, [this]() {this->act("scan");});
+    QObject::connect(accept, &QPushButton::clicked, this, [this]() {this->act("accept-gap");});
+    return tab;
+}
+
 QWidget* xdraft::gui::ProjectPage::buildSide_(void)
 {
     QWidget* proposals = new QWidget(this);
@@ -123,6 +157,7 @@ QWidget* xdraft::gui::ProjectPage::buildSide_(void)
     this->_side->addTab(this->buildElement_(), "Element");
     this->_side->addTab(this->_checks, "Checks");
     this->_side->addTab(proposals, "Proposals");
+    this->_side->addTab(this->buildGaps_(), "Gaps");
 
     QObject::connect(this->_checks, &QTreeWidget::itemActivated, this, [this](QTreeWidgetItem* item) {
         this->select(item->data(0, Qt::UserRole).toString().toStdString());
@@ -174,6 +209,7 @@ void xdraft::gui::ProjectPage::reload(void)
     this->fillDetails_();
     this->fillChecks_();
     this->fillProposals_();
+    this->fillGaps_();
     if (this->_changed) this->_changed();
 }
 
@@ -296,6 +332,22 @@ void xdraft::gui::ProjectPage::fillProposals_(void)
     this->_filling = false;
     this->_side->setTabText(2, count == 0 ? QString("Proposals") : QString("Proposals (%1)").arg(count));
     this->previewProposal_();
+}
+
+void xdraft::gui::ProjectPage::fillGaps_(void)
+{
+    const std::size_t count = this->_board.gaps().size();
+
+    this->_gaps->clear();
+    for (const xdraft::scan::Gap& gap: this->_board.gaps()) {
+        QTreeWidgetItem* item = new QTreeWidgetItem(this->_gaps, {
+            QString::fromStdString(gap.element), QString::fromStdString(gap.message),
+        });
+        item->setData(0, Qt::UserRole, QString::fromStdString(gap.element));
+        item->setData(1, Qt::UserRole, QString::fromStdString(xdraft::scan::id_of(gap)));
+        item->setToolTip(1, QString::fromStdString(gap.code + ": " + gap.message));
+    }
+    this->_side->setTabText(3, count == 0 ? QString("Gaps") : QString("Gaps (%1)").arg(count));
 }
 
 std::string xdraft::gui::ProjectPage::chosenProposal_(void) const
