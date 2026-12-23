@@ -25,7 +25,6 @@ File Description:
 #include "xdraft/ui/web/Lan.hpp"
 #include <x/net/socket/interfaces.hpp>
 #include <x/security/pairing/Qr.hpp>
-#include <algorithm>
 
 std::vector<std::string> xdraft::web::lan_addresses(void)
 {
@@ -84,19 +83,13 @@ std::optional<std::string> xdraft::web::Lan::pair(std::string_view code, std::st
 {
     const std::lock_guard lock(this->_lock);
 
-    // A banned address is not counted: it could replace the code again and again
-    if (std::optional<std::string> banned = this->_auth.refusal(address, "")) return banned;
-
-    (void)this->_code.refresh(); // first, so an expiry is not taken for the change made by this try
-    const std::string current = this->_code.display();
+    // A used, expired or too often tried code is replaced by HostAuth, a banned address changes nothing
     const x::security::AuthDecision decision = this->_auth.verify(
         {.serverNonce = x::security::HostAuth::nonce(), .clientNonce = x::security::HostAuth::nonce(), .device = "",
             .address = std::string(address)},
         {{"method", "code"}, {"code", std::string(code)}});
 
     if (decision.accepted) return std::nullopt;
-    // HostAuth counts per address only: the tries of every address are counted here
-    if (this->_code.display() == current && ++this->_failures >= XDRAFT_PAIRING_TRIES) this->_code.rotate();
     return decision.reason;
 }
 
@@ -112,12 +105,12 @@ xdraft::web::Lan::Lan(const std::filesystem::path& folder, std::vector<std::stri
 : _certificate{folder / "tls"}, _code{XDRAFT_PAIRING_LENGTH, std::chrono::seconds(XDRAFT_PAIRING_LIFE), {}, now},
 _registry{folder / "pairing", now},
 _auth{"xdraft", _code, _registry, {}, {.maxFailures = XDRAFT_PAIRING_TRIES, .ban = true,
-    .banDuration = std::chrono::seconds(XDRAFT_PAIRING_BAN), .approval = x::security::Approval::Never}},
+    .banDuration = std::chrono::seconds(XDRAFT_PAIRING_BAN), .approval = x::security::Approval::Never,
+    .codeFailures = XDRAFT_PAIRING_TRIES}},
 _addresses{std::move(addresses)}, _output{output}
 {
     // Every change of the code goes through a method holding the lock
     this->_code.setListener([this](const std::string&) {
-        this->_failures = 0;
         if (this->_port != 0) this->show_();
     });
 }

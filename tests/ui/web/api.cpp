@@ -114,6 +114,16 @@ TEST_F(WebLan, PairsOnePhoneWithTheShownCode)
     EXPECT_EQ(this->pair(code, "192.0.2.8"), 403);
 }
 
+TEST_F(WebLan, LeavesTheLinkOfTheStartToThisComputerAfterAPairing)
+{
+    x::web::Assets assets;
+    x::net::Request local = request_of("GET", "/", "");
+
+    local.query = "ticket=" + this->_access.issueTicket();
+    EXPECT_EQ(this->pair(this->_lan.code()), 200);
+    EXPECT_EQ(xdraft::web::page_answer(this->_access, assets, local, true).status, 303);
+}
+
 TEST_F(WebLan, ReplacesTheCodeAfterTooManyTriesOfAllAddresses)
 {
     const std::string code = this->_lan.code();

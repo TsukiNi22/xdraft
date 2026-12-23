@@ -44,7 +44,7 @@ Build requirements (only needed for the [Quick Setup 1](#quick-setup---1-all)):
 | CMake | 3.20 | `cmake` | `cmake` |
 | Git | 2 | `git` | `git` |
 | libutils | 5.0 | `libutils` | from sources |
-| libx | 0.6 | `libx` | from sources |
+| libx | 0.7 | `libx` | from sources |
 | OpenSSL | 3.0 | `openssl-devel` | `libssl-dev` |
 | nlohmann/json | 3 | `json-devel` | `nlohmann-json3-dev` |
 | toml++ | 3 | `tomlplusplus-devel` | `libtomlplusplus-dev` |

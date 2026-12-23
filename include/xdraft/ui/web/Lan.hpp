@@ -36,7 +36,6 @@ File Description:
     #include <string_view>                           // std::string_view
     #include <filesystem>                            // std::filesystem::path
     #include <optional>                              // std::optional
-    #include <cstddef>                               // std::size_t
     #include <cstdint>                               // std::uint16_t
     #include <ostream>                               // std::ostream
     #include <memory>                                // std::shared_ptr
@@ -71,11 +70,10 @@ class Lan {
         x::security::Certificate _certificate;
         x::security::PairingCode _code;
         x::security::DeviceRegistry _registry; // only its address bans are used
-        x::security::HostAuth _auth; // one use of the code, wrong tries and bans per address
+        x::security::HostAuth _auth; // one use of the code, wrong tries per address and per code, bans
         std::vector<std::string> _addresses;
         std::uint16_t _port = 0; // 0: not announced yet
         std::ostream& _output;
-        std::size_t _failures = 0; // wrong tries of the current code, every address together
         std::mutex _lock;
 
         // ---------- Pre-Function -------- //

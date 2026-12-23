@@ -28,9 +28,9 @@ endif()
 # Requirement
 # =========================
 find_package(utils 5.0.0 CONFIG REQUIRED) # Check utils dependencies existance
-find_package(libx 0.6 CONFIG REQUIRED COMPONENTS app design security net web mcp term) # xsuite library
+find_package(libx 0.7 CONFIG REQUIRED COMPONENTS app design security net web mcp term) # xsuite library
 if(XDRAFT_GUI)
-    find_package(libx 0.6 CONFIG QUIET OPTIONAL_COMPONENTS ui) # Qt6 widgets of the node editor
+    find_package(libx 0.7 CONFIG QUIET OPTIONAL_COMPONENTS ui) # Qt6 widgets of the node editor
     if(NOT TARGET x::ui)
         message(STATUS "x::ui not found: xdraft is built without the Qt editor")
     endif()
@@ -138,7 +138,6 @@ set(SRC_FRONT
     # Shared by the front ends
     src/xdraft/ui/actions.cpp
     src/xdraft/ui/shared/Board.cpp
-    src/xdraft/ui/shared/serve.cpp
 
     # Command line
     src/xdraft/ui/cli/Arguments.cpp

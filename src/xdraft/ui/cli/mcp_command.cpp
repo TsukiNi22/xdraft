@@ -24,9 +24,9 @@ File Description:
 #include "xdraft/core/mcp/McpService.hpp"
 #include "xdraft/core/model/codec.hpp"
 #include "xdraft/ui/cli/commands.hpp"
-#include "xdraft/ui/shared/serve.hpp"
 #include <x/app/paths/Paths.hpp>
 #include <x/net/http/Server.hpp>
+#include <x/net/http/serve.hpp>
 #include <x/net/loop/Loop.hpp>
 #include <x/mcp/Server.hpp>
 #include <x/mcp/http.hpp>
@@ -42,7 +42,7 @@ static void serve_http(const xdraft::cli::Session& session, xdraft::mcp::McpServ
 
     options.port = session.arguments.port;
     http.route("POST", "/mcp", x::mcp::http_handler(mcp, xdraft::mcp::http_token(tokenFile)));
-    xdraft::ui::serve_until_stopped(loop, http, options, [&session, &http, &tokenFile]() {
+    x::net::serve_until_signal(loop, http, options, [&session, &http, &tokenFile]() {
         // The token is not written: whoever may read the file may use it
         session.errors << "xdraft MCP on http://127.0.0.1:" << http.port() << "/mcp" << std::endl
             << "Authorization: Bearer <content of " << tokenFile.string() << ">" << std::endl;

@@ -18,7 +18,6 @@ File Description:
 ##  for me, life is all about functions...
 \**************************************************************/
 
-#include "xdraft/ui/shared/serve.hpp"
 #include "xdraft/ui/web/api.hpp"
 #include "xdraft/ui/web/Lan.hpp"
 #include "xdraft/ui/web/run.hpp"
@@ -26,6 +25,7 @@ File Description:
 #include <x/net/http/Access.hpp>
 #include <x/net/http/Server.hpp>
 #include <web_pack/app_pack.hpp>
+#include <x/net/http/serve.hpp>
 #include <x/net/loop/Loop.hpp>
 #include <functional>
 #include <chrono>
@@ -66,7 +66,7 @@ int xdraft::web::run_editor(const std::filesystem::path& project, const std::fil
         return xdraft::web::page_answer(access, assets, request, lan);
     });
 
-    xdraft::ui::serve_until_stopped(loop, server, options, [&access, &server, &output, &network]() {
+    x::net::serve_until_signal(loop, server, options, [&access, &server, &output, &network]() {
         const std::string scheme = network ? "https" : "http";
 
         access.bind(server.port(), scheme);

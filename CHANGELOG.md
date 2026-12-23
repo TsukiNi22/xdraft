@@ -26,6 +26,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - CI from the libx workflows: style, tests, packages, Android application, release, documentation
 - HTML documentation and project graph
 
+### Changed
+- Requires libx 0.7.0: the wait for Ctrl+C, the count of the wrong tries of a pairing code and the session after a pairing come from it
+- The pairing page sends the code the Android application hands it; a pairing leaves the link of the start usable
+
 ### Fixed
 - The sources of tree-sitter are found by CMake once downloaded
 - `web --lan` pairing: the code is valid 10 minutes for one phone, five wrong tries ban the address for 10 minutes, the code is typed on a pairing page (no longer in a URL or the app link), a client not paired reads that page only

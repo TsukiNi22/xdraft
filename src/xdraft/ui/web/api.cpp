@@ -103,13 +103,13 @@ x::net::Response xdraft::web::pair_answer(x::net::Access& access, xdraft::web::L
         return failure(500, std::string(e.info()));
     }
 
-    // A ticket made and used at once: Access gives sessions for tickets only
-    const std::optional<std::string> session = access.redeem(access.issueTicket());
-    if (!session) return failure(500, "no session can be opened");
+    // Authenticated here by the code: the pending link of the start stays usable
+    const std::string session = access.openSession();
+    if (session.empty()) return failure(500, "no session can be opened");
 
     x::net::Response response = x::net::Response::json({{"paired", true}});
 
-    response.headers.emplace_back("Set-Cookie", access.setCookie(*session, true));
+    response.headers.emplace_back("Set-Cookie", access.setCookie(session, true));
     response.headers.emplace_back("Cache-Control", "no-store");
     return response;
 }
