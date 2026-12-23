@@ -22,6 +22,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `xdraft web --lan`: the editor for the phones of the network and tailnet, over TLS with a pairing code
 - Android application around the web editor, with touch editing of the canvas
 - Windows: resource and manifest (UTF-8, long paths)
+- Packaging: RPM, DEB, Arch and Windows archive, `setup.sh`, bash / zsh / fish completions, desktop entry, third-party notices
+- CI from the libx workflows: style, tests, packages, Android application, release, documentation
+- HTML documentation and project graph
+
+### Fixed
+- The sources of tree-sitter are found by CMake once downloaded
 
 ## [1.0.0]
 

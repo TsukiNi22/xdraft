@@ -20,9 +20,12 @@ xdraft/
 │       ├── tty/              tree, checks, exports
 │       ├── gui/              Qt node editor
 │       └── web/              server of the web node editor: access, state, actions, LAN pairing
+├── cmake/                    tree-sitter fetch, completions, MinGW toolchain
+├── packaging/                desktop entry, icon
 ├── web/app/                  page of the web node editor, packed into the binary
 ├── android/                  shell around the web editor
-└── packs/                    neutral/, cpp/, c/, rust/, python/, web/ (data only)
+├── packs/                    neutral/, cpp/, c/, rust/, python/, web/ (data only)
+└── docs/                     HTML documentation; dev/: idea, format, architecture, manual tests
 ```
 Both editors send the same `model/` operations and read the same design values.
 

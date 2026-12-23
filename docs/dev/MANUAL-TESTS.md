@@ -50,3 +50,9 @@ What the unit tests cannot cover. Run on a scratch project.
 ## Windows
 1. Build with the MinGW toolchain and run: a project in a folder with accents and a long path opens and saves.
 2. Window, browser and command line behave as on Linux.
+
+## Packages
+1. Install the RPM and the DEB built by `package_release`: `xdraft paths` finds the packs, completion works, the desktop entry opens the window.
+2. Unpack the Windows archive anywhere: `xdraft.exe` finds `packs` beside it.
+3. On a clean Fedora and a clean Debian: `setup.sh --install` adds the repository and installs.
+4. Open `docs/index.html` and `docs/graph.html` in a browser: both themes, both languages, phone width.
