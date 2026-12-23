@@ -28,6 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - The sources of tree-sitter are found by CMake once downloaded
+- `web --lan` pairing: the code is valid 10 minutes for one phone, five wrong tries ban the address for 10 minutes, the code is typed on a pairing page (no longer in a URL or the app link), a client not paired reads that page only
 
 ## [1.0.0]
 

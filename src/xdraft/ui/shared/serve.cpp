@@ -33,7 +33,8 @@ static void ask_stop(const int)
 }
 
 void xdraft::ui::serve_until_stopped(x::net::Loop& loop, x::net::Server& server, const x::net::ServerOptions& options,
-    const std::function<void(void)>& started, std::shared_ptr<x::security::Context> tls)
+    const std::function<void(void)>& started, std::shared_ptr<x::security::Context> tls,
+    const std::function<void(void)>& tick)
 {
     stopAsked = 0;
     server.listen(options, std::move(tls));
@@ -41,8 +42,10 @@ void xdraft::ui::serve_until_stopped(x::net::Loop& loop, x::net::Server& server,
     (void)std::signal(SIGTERM, ask_stop);
     loop.start();
     started();
-    while (stopAsked == 0)
+    while (stopAsked == 0) {
         std::this_thread::sleep_for(STOP_POLL);
+        if (tick) tick();
+    }
     server.stop();
     loop.stop();
 }

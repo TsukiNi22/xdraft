@@ -22,9 +22,16 @@ File Description:
 #include <utils/utils.hpp>
 #include "xdraft/ui/web/api.hpp"
 #include <x/web/assets/serve.hpp>
+#include <string_view>
+#include <algorithm>
 #include <exception>
 #include <charconv>
+#include <optional>
 #include <string>
+#include <array>
+
+// What a client without a session may read from a server open to the network
+static constexpr std::array<std::string_view, 4> UNPAIRED_PATHS{"/", "/pair.js", "/x/x.css", "/x/x.js"};
 
 static x::net::Response failure(const int status, const std::string& message)
 {
@@ -59,36 +66,68 @@ x::net::Response xdraft::web::api_answer(const x::net::Access& access, xdraft::w
     }
 }
 
-// To "/" with the cookie of a session, without one when the browser already has it
-static x::net::Response redirect(const x::net::Access& access, const std::optional<std::string>& session, const bool secure)
+// To "/" with the cookie of a session
+static x::net::Response redirect(const x::net::Access& access, const std::string& session, const bool secure)
 {
     x::net::Response response = x::net::Response::text(303, "");
 
-    response.headers = {{"Location", "/"}, {"Cache-Control", "no-store"}};
-    if (session) response.headers.insert(response.headers.begin(), {"Set-Cookie", access.setCookie(*session, secure)});
+    response.headers = {{"Set-Cookie", access.setCookie(session, secure)}, {"Location", "/"}, {"Cache-Control", "no-store"}};
+    return response;
+}
+
+// The pairing page and its files, nothing of the editor nor of the project
+static x::net::Response unpaired_answer(const x::web::Assets& assets, const x::net::Request& request)
+{
+    if (std::ranges::find(UNPAIRED_PATHS, std::string_view(request.path)) == UNPAIRED_PATHS.end()) return x::net::Response::error(403);
+
+    x::net::Request page = request;
+
+    if (page.path == "/") page.path = "/pair.html";
+    return x::web::respond(assets, page);
+}
+
+x::net::Response xdraft::web::pair_answer(x::net::Access& access, xdraft::web::Lan& lan, const x::net::Request& request)
+{
+    // The origin too: another site open in a browser can't try codes
+    if (!access.hostAllowed(request.header("host")) || !access.originAllowed(request.header("origin")))
+        return x::net::Response::error(403);
+
+    const xdraft::model::Value body = xdraft::model::Value::parse(request.body, nullptr, false);
+    if (!body.is_object() || !body.contains("code") || !body["code"].is_string())
+        return failure(400, "the body is not {\"code\": \"...\"}");
+
+    try {
+        const std::optional<std::string> refused = lan.pair(body["code"].get<std::string>(), request.peer.text());
+        if (refused) return failure(403, *refused);
+    } catch (const utils::exception::IException& e) { // a ban that could not be written
+        return failure(500, std::string(e.info()));
+    }
+
+    // A ticket made and used at once: Access gives sessions for tickets only
+    const std::optional<std::string> session = access.redeem(access.issueTicket());
+    if (!session) return failure(500, "no session can be opened");
+
+    x::net::Response response = x::net::Response::json({{"paired", true}});
+
+    response.headers.emplace_back("Set-Cookie", access.setCookie(*session, true));
+    response.headers.emplace_back("Cache-Control", "no-store");
     return response;
 }
 
 x::net::Response xdraft::web::page_answer(x::net::Access& access, const x::web::Assets& assets, const x::net::Request& request,
-    xdraft::web::Lan* lan)
+    const bool lan)
 {
     if (!access.hostAllowed(request.header("host"))) return x::net::Response::error(403);
 
-    const std::optional<std::string> ticket = request.parameter("ticket");
-    const std::optional<std::string> code = lan ? request.parameter("code") : std::nullopt;
+    const std::optional<std::string> ticket = request.path == "/" ? request.parameter("ticket") : std::nullopt;
 
-    if (code) {
-        if (access.hasSession(request.header("cookie"))) return redirect(access, std::nullopt, true);
-        if (!lan->pair(*code))
-            return x::net::Response::text(403, "Wrong code: use the one `xdraft web --lan` shows now\n");
-        // a ticket made and used at once: Access gives sessions for tickets only
-        const std::optional<std::string> session = access.redeem(access.issueTicket());
-        return redirect(access, session, true);
+    // The printed link is for this computer: a try from the network would use it up too
+    if (ticket && (!lan || request.peer.isLoopback())) {
+        const std::optional<std::string> session = access.redeem(*ticket);
+        if (!session)
+            return x::net::Response::text(403, "This link was used or is too old: start `xdraft web` again\n");
+        return redirect(access, *session, lan);
     }
-    if (!ticket) return x::web::respond(assets, request);
-
-    const std::optional<std::string> session = access.redeem(*ticket);
-    if (!session)
-        return x::net::Response::text(403, "This link was used or is too old: start `xdraft web` again\n");
-    return redirect(access, session, lan != nullptr);
+    if (lan && !access.hasSession(request.header("cookie"))) return unpaired_answer(assets, request);
+    return x::web::respond(assets, request);
 }

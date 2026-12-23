@@ -42,9 +42,9 @@ What the unit tests cannot cover. Run on a scratch project.
 3. `xdraft export mermaid --github owner/repository:docs/design.mmd` on a scratch repository, with `gh` signed in: asked first, one commit; again: the file is replaced.
 
 ## Phone and Android
-1. `xdraft web --lan`: a phone of the network opens the address, accepts the certificate and enters the code.
-2. A wrong code five times: the code changes. A used code is refused.
-3. Build the application (`build_apk.sh android/app.conf` of the libx shell), scan the QR code, pair.
+1. `xdraft web --lan`: a phone of the network opens the address, accepts the certificate, types the code on the pairing page, gets the editor.
+2. A wrong code five times: the code changes and the phone is refused for 10 minutes. A used code is refused. After 10 minutes a new code is shown.
+3. Build the application (`build_apk.sh android/app.conf` of the libx shell), scan the QR code, type the code.
 4. In the application: drag boxes, pan, pinch to zoom; an export shows its text and `Copy` copies it.
 
 ## Windows

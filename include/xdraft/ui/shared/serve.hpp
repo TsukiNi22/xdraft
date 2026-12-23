@@ -34,9 +34,11 @@ File Description:
 
 namespace xdraft::ui { // namespace start
 
-// Listens, starts the loop, calls `started`, then waits for SIGINT / SIGTERM and stops both
+// Listens, starts the loop, calls `started`, then waits for SIGINT / SIGTERM and stops both.
+// `tick` is called several times a second while waiting
 void serve_until_stopped(x::net::Loop& loop, x::net::Server& server, const x::net::ServerOptions& options,
-    const std::function<void(void)>& started, std::shared_ptr<x::security::Context> tls = nullptr);
+    const std::function<void(void)>& started, std::shared_ptr<x::security::Context> tls = nullptr,
+    const std::function<void(void)>& tick = {});
 
 } // namespace end
 
