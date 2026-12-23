@@ -30,6 +30,14 @@ set(SRC_TESTS
     # Core (sub-part: check)
     core/check/checks.cpp
 
+    # Core (sub-part: generate)
+    core/generate/files.cpp
+    core/generate/render.cpp
+    core/generate/skeleton.cpp
+    core/generate/tags.cpp
+    core/generate/exports/exports.cpp
+    core/generate/exports/github.cpp
+
     # Core (sub-part: pack)
     core/pack/PackSet.cpp
 

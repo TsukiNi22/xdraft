@@ -28,16 +28,16 @@ File Description:
 #include <array>
 
 // Flags followed by a value: their value is never a word of the command
-static constexpr std::array<std::string_view, 15> VALUE_FLAGS = {
+static constexpr std::array<std::string_view, 19> VALUE_FLAGS = {
     "-C", "--project", "-n", "--name", "--packs", "-k", "--kind", "-s", "--summary", "--label", "--depth",
-    "--count", "-p", "--port", "--completion",
+    "--count", "-p", "--port", "--completion", "--module", "--pack", "--github", "--branch",
 };
 
 static const char* const DESCRIPTION =
     "Architecture designer: a model of your project in text files, checked, edited here, in a window or by an AI.\n"
     "Commands:\n"
     "  xdraft                              the editor (window, or terminal with --tty / without display)\n"
-    "  xdraft web                          the editor in a browser, on this computer only (--port)\n"
+    "  xdraft web                          the editor in a browser (--port), --lan: phones of the network too\n"
     "  xdraft new [folder]                 create <name>.xdraft (--name, --packs a,b)\n"
     "  xdraft tree [module]                modules and elements (--depth, --map)\n"
     "  xdraft show <id>                    one element\n"
@@ -62,6 +62,8 @@ static const char* const DESCRIPTION =
     "  xdraft accept <gap>...              make the design follow the code\n"
     "  xdraft level [none|read|propose|write]   what an AI may do\n"
     "  xdraft mcp                          MCP server on stdio (--http, --port)\n"
+    "  xdraft generate <folder>            skeleton files of the design, never over a file (--module, --pack, --dry-run)\n"
+    "  xdraft export <format> [file]       json, xml, mermaid, dot, svg, png, tree (--map, --github, --branch)\n"
     "  xdraft paths                        the folders used";
 
 static void setup_parser(utils::arguments::ArgParser& parser)
@@ -82,7 +84,13 @@ static void setup_parser(utils::arguments::ArgParser& parser)
     parser.setFlag("scripts", {"", "", "scripts", ""}, {}, "Run the trusted script rules too (check)");
     parser.setFlag("forget", {"", "", "forget", ""}, {}, "Trust no script any more (trust), unlink the code (link-project)");
     parser.setFlag("http", {"", "", "http", ""}, {}, "MCP over HTTP on the loopback, with a token (mcp)");
-    parser.setFlag("port", {"p", "", "port", "XDRAFT_PORT"}, {{"port", true, utils::arguments::defaultSizetParsingHook}}, "Port of the HTTP server (default: any free one)");
+    parser.setFlag("module", {"", "", "module", ""}, {{"id", true, utils::arguments::defaultTrueParsingHook}}, "Only this module or element (generate)");
+    parser.setFlag("pack", {"", "", "pack", ""}, {{"name", true, utils::arguments::defaultTrueParsingHook}}, "Templates of this pack (generate)");
+    parser.setFlag("dry-run", {"", "", "dry-run", ""}, {}, "Tell the files without writing them (generate)");
+    parser.setFlag("github", {"", "", "github", ""}, {{"destination", true, utils::arguments::defaultTrueParsingHook}}, "Send the export to owner/repository:path (export)");
+    parser.setFlag("branch", {"", "", "branch", ""}, {{"name", true, utils::arguments::defaultTrueParsingHook}}, "Branch of GitHub (export)");
+    parser.setFlag("lan", {"", "", "lan", ""}, {}, "Open the web editor to the local network, over TLS with a pairing code (web)");
+    parser.setFlag("port", {"p", "", "port", "XDRAFT_PORT"}, {{"port", true, utils::arguments::defaultSizetParsingHook}}, "Port of the HTTP server (default: any free one, 47600 with --lan)");
     x::app::add_common_flags(parser, x::app::CommonFlag::Tty | x::app::CommonFlag::Gui | x::app::CommonFlag::Web
         | x::app::CommonFlag::Json | x::app::CommonFlag::Doctor | x::app::CommonFlag::Completion | x::app::CommonFlag::Version);
 }
@@ -101,6 +109,12 @@ static void assign(xdraft::cli::Arguments& arguments, const std::string& id, con
     else if (id == "kind") arguments.kind = value;
     else if (id == "summary") arguments.summary = value;
     else if (id == "label") arguments.label = value;
+    else if (id == "module") arguments.module = value;
+    else if (id == "pack") arguments.pack = value;
+    else if (id == "github") arguments.github = value;
+    else if (id == "branch") arguments.branch = value;
+    else if (id == "dry-run") arguments.dryRun = true;
+    else if (id == "lan") arguments.lan = true;
     else if (id == "depth") arguments.depth = std::stoul(value);
     else if (id == "count") arguments.count = std::stoul(value);
     else if (id == "map") arguments.map = true;

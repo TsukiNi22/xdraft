@@ -43,6 +43,10 @@ struct Arguments {
     std::string kind;
     std::string summary;
     std::string label;
+    std::string module; // of a skeleton
+    std::string pack; // of the templates
+    std::string github; // owner/repository:path
+    std::string branch;
     std::size_t depth = 0; // 0 = every level
     std::size_t count = 20;
     std::uint16_t port = 0; // 0 = any free one
@@ -53,6 +57,8 @@ struct Arguments {
     bool forget = false;
     bool deletion = false; // of a member
     bool http = false;
+    bool dryRun = false;
+    bool lan = false; // the web editor open to the local network
     x::app::Common common;
 };
 

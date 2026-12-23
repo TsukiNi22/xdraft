@@ -189,3 +189,28 @@ TEST(Commands, ScanAProjectAndAcceptItsGaps)
     EXPECT_EQ(run(project, {"link-project", "--forget"}).code, 0);
     EXPECT_NE(run(project, {"scan"}).code, 0);
 }
+
+TEST(Commands, ExportTheDesign)
+{
+    const xdraft::test::Project project;
+
+    EXPECT_EQ(run(project, {"add", "core/Store", "class"}).code, 0);
+    EXPECT_TRUE(has(run(project, {"export", "tree"}).output, "class Store"));
+    EXPECT_EQ(run(project, {"export", "svg", "design.svg"}).code, 0);
+    EXPECT_TRUE(std::filesystem::is_regular_file(project.sandbox.path("design.svg")));
+    EXPECT_NE(run(project, {"export", "pdf"}).code, 0);
+    EXPECT_NE(run(project, {"export", "png", "design.png"}).code, 0); // no picture without Qt
+}
+
+TEST(Commands, GenerateTheSkeleton)
+{
+    const xdraft::test::Project project({"cpp"});
+    const std::filesystem::path header = project.sandbox.path("out") / "include" / "io" / "Reader.hpp";
+
+    EXPECT_EQ(run(project, {"add", "io/Reader", "class"}).code, 0);
+    EXPECT_TRUE(has(run(project, {"generate", "out", "--dry-run"}).output, "would write: include/io/Reader.hpp"));
+    EXPECT_FALSE(std::filesystem::exists(header));
+    EXPECT_EQ(run(project, {"generate", "out"}).code, 0);
+    EXPECT_TRUE(std::filesystem::is_regular_file(header));
+    EXPECT_TRUE(has(run(project, {"generate", "out"}).output, "kept, already there"));
+}

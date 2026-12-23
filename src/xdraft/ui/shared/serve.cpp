@@ -20,6 +20,7 @@ File Description:
 
 #include "xdraft/ui/shared/serve.hpp"
 #include <csignal>
+#include <utility>
 #include <chrono>
 #include <thread>
 
@@ -32,10 +33,10 @@ static void ask_stop(const int)
 }
 
 void xdraft::ui::serve_until_stopped(x::net::Loop& loop, x::net::Server& server, const x::net::ServerOptions& options,
-    const std::function<void(void)>& started)
+    const std::function<void(void)>& started, std::shared_ptr<x::security::Context> tls)
 {
     stopAsked = 0;
-    server.listen(options);
+    server.listen(options, std::move(tls));
     (void)std::signal(SIGINT, ask_stop);
     (void)std::signal(SIGTERM, ask_stop);
     loop.start();

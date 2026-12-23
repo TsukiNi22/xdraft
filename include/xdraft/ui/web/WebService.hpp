@@ -58,6 +58,7 @@ class WebService {
         _nodiscard xdraft::model::Value history_(const bool redo);
         _nodiscard xdraft::model::Value edit_(const xdraft::model::Value& ops);
         _nodiscard xdraft::model::Value theme_(const std::string& mode);
+        _nodiscard xdraft::model::Value export_(const std::string& format) const; // <name, text> of a file to download
 
     public:
         // ---------- Pre-Function -------- //

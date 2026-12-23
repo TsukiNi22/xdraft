@@ -31,7 +31,7 @@ struct Command {
     int (*run)(const xdraft::cli::Session&);
 };
 
-static constexpr std::array<Command, 25> COMMANDS = {{
+static constexpr std::array<Command, 27> COMMANDS = {{
     {"new", xdraft::cli::new_command},
     {"tree", xdraft::cli::tree_command},
     {"show", xdraft::cli::show_command},
@@ -53,6 +53,8 @@ static constexpr std::array<Command, 25> COMMANDS = {{
     {"packs", xdraft::cli::packs_command},
     {"paths", xdraft::cli::paths_command},
     {"mcp", xdraft::cli::mcp_command},
+    {"export", xdraft::cli::export_command},
+    {"generate", xdraft::cli::generate_command},
     {"link-project", xdraft::cli::link_project_command},
     {"scan", xdraft::cli::scan_command},
     {"gaps", xdraft::cli::gaps_command},

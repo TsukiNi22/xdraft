@@ -14,7 +14,7 @@ File Name:
 ##  @file run.hpp
 
 File Description:
-##  The web editor: one project served on the loopback
+##  The web editor: one project served on the loopback, or on the local network
 \**************************************************************/
 
 #ifndef WEB_RUN_H
@@ -32,9 +32,10 @@ File Description:
 
 namespace xdraft::web { // namespace start
 
-// Until SIGINT / SIGTERM. `port` 0: any free one. The link to open is written on `output`
+// Until SIGINT / SIGTERM. `port` 0: any free one (XDRAFT_LAN_PORT with `lan`). The link to open is written on `output`.
+// `lan`: open to the local network over TLS, phones pair with the code written there
 int run_editor(const std::filesystem::path& project, const std::filesystem::path& trustFile, const std::uint16_t port,
-    std::ostream& output, const std::filesystem::path& runtime = {});
+    std::ostream& output, const bool lan = false, const std::filesystem::path& runtime = {});
 
 } // namespace end
 

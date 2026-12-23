@@ -14,6 +14,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.1.0]
+
+### Added
+- Skeleton files of the design (`xdraft generate`, `Ctrl+Shift+G`): templates of the packs, never over a file
+- Exports of the design or the map (`xdraft export`, `Ctrl+Shift+E`): JSON, XML, Mermaid, DOT, SVG, PNG, pseudocode tree, to a file or to a GitHub repository through `gh`
+- `xdraft web --lan`: the editor for the phones of the network and tailnet, over TLS with a pairing code
+- Android application around the web editor, with touch editing of the canvas
+- Windows: resource and manifest (UTF-8, long paths)
+
 ## [1.0.0]
 
 ### Added

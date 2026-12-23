@@ -23,16 +23,19 @@ File Description:
     //----------------------------------------------------------------//
     /* INCLUDE */
 
-    #include "../../core/model/Workspace.hpp"   // xdraft::model::Workspace, Value
-    #include "../../core/pack/PackSet.hpp"      // xdraft::pack::PackSet
-    #include "Arguments.hpp"                    // xdraft::cli::Arguments
-    #include <string_view>                      // std::string_view
-    #include <filesystem>                       // std::filesystem::path
-    #include <cstddef>                          // std::size_t
-    #include <istream>                          // std::istream
-    #include <ostream>                          // std::ostream
-    #include <string>                           // std::string
-    #include <vector>                           // std::vector
+    #include "../../core/generate/exports/github.hpp"    // xdraft::exports::Gh
+    #include "../../core/model/Workspace.hpp"            // xdraft::model::Workspace, Value
+    #include "../../core/view/ViewType.hpp"              // xdraft::view::View
+    #include "../../core/pack/PackSet.hpp"               // xdraft::pack::PackSet
+    #include "Arguments.hpp"                             // xdraft::cli::Arguments
+    #include <string_view>                               // std::string_view
+    #include <filesystem>                                // std::filesystem::path
+    #include <functional>                                // std::function
+    #include <cstddef>                                   // std::size_t
+    #include <istream>                                   // std::istream
+    #include <ostream>                                   // std::ostream
+    #include <string>                                    // std::string
+    #include <vector>                                    // std::vector
 
     //----------------------------------------------------------------//
     /* STRUCT */
@@ -47,6 +50,9 @@ struct Session {
     std::filesystem::path current; // folder the program was called from
     std::filesystem::path trustFile; // of the script rules
     std::filesystem::path runtime; // of the locks, empty: the one of the user
+    // PNG of a view, empty: this build has no Qt
+    std::function<void(const xdraft::view::View& view, const std::filesystem::path& file)> picture = {};
+    xdraft::exports::Gh gh = {}; // empty: the program `gh`
 };
 
     //----------------------------------------------------------------//
@@ -92,6 +98,8 @@ int link_project_command(const xdraft::cli::Session& session); // and --forget
 int scan_command(const xdraft::cli::Session& session);
 int gaps_command(const xdraft::cli::Session& session);
 int accept_command(const xdraft::cli::Session& session); // gaps into the design
+int export_command(const xdraft::cli::Session& session);
+int generate_command(const xdraft::cli::Session& session);
 
 } // namespace end
 

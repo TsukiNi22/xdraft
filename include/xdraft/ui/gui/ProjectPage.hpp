@@ -92,6 +92,8 @@ class ProjectPage: public QWidget {
         void decide_(const bool accept);
         void acceptGaps_(void);
         void scan_(void);
+        void export_(void); // to a file asked for
+        void generate_(void); // skeleton files into a folder asked for
         _nodiscard std::string chosenProposal_(void) const;
         _nodiscard std::string selectedModule_(void) const; // the selection if it is one, else its module
         void focusSearch_(void);

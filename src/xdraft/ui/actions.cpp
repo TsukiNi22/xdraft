@@ -46,6 +46,8 @@ const std::vector<xdraft::ui::Action>& xdraft::ui::own_actions(void)
         {"reject",     "Ctrl+Delete",  "Alt+X",    "x",          "Reject"},
         {"gaps",       "F8",           "Alt+G",    "g",          "Gaps between design and code"},
         {"scan",       "F9",           "Alt+S",    "s",          "Scan the linked code"},
+        {"export",     "Ctrl+Shift+E", "Alt+E",    "",           "Export"},
+        {"generate",   "Ctrl+Shift+G", "",         "",           "Generate skeleton files"},
         {"open",       "Ctrl+O",       "",         "",           "Open a project"},
         {"project",    "Ctrl+Shift+N", "",         "",           "New project"},
     };

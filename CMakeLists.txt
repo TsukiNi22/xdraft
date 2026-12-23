@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.20)
 set(TARGET xdraft)
 set(CMAKE_CXX_COMPILER clang++)
 set(CMAKE_C_COMPILER clang) # tree-sitter and its grammars
-project(${TARGET} VERSION 1.0.0 LANGUAGES C CXX)
+project(${TARGET} VERSION 1.1.0 LANGUAGES C CXX)
 
 # =========================
 # Options
@@ -98,6 +98,19 @@ set(SRC_CORE
     src/xdraft/core/check/structure.cpp
     src/xdraft/core/check/trust.cpp
 
+    # Generate
+    src/xdraft/core/generate/files.cpp
+    src/xdraft/core/generate/render.cpp
+    src/xdraft/core/generate/skeleton.cpp
+    src/xdraft/core/generate/tags.cpp
+
+    ## Generate (sub-part: exports)
+    src/xdraft/core/generate/exports/exports.cpp
+    src/xdraft/core/generate/exports/github.cpp
+    src/xdraft/core/generate/exports/graph.cpp
+    src/xdraft/core/generate/exports/svg.cpp
+    src/xdraft/core/generate/exports/text.cpp
+
     # Scan
     src/xdraft/core/scan/assemble.cpp
     src/xdraft/core/scan/files.cpp
@@ -131,6 +144,7 @@ set(SRC_FRONT
     src/xdraft/ui/cli/Arguments.cpp
     src/xdraft/ui/cli/check_commands.cpp
     src/xdraft/ui/cli/commands.cpp
+    src/xdraft/ui/cli/export_commands.cpp
     src/xdraft/ui/cli/mcp_command.cpp
     src/xdraft/ui/cli/model_commands.cpp
     src/xdraft/ui/cli/pack_commands.cpp
@@ -146,6 +160,7 @@ set(SRC_FRONT
 
     # Web editor
     src/xdraft/ui/web/api.cpp
+    src/xdraft/ui/web/Lan.cpp
     src/xdraft/ui/web/run.cpp
     src/xdraft/ui/web/WebService.cpp
 )
@@ -155,7 +170,9 @@ set(SRC_GUI
     src/xdraft/ui/gui/canvas/Canvas.cpp
     src/xdraft/ui/gui/canvas/items.cpp
     src/xdraft/ui/gui/dialogs.cpp
+    src/xdraft/ui/gui/export_actions.cpp
     src/xdraft/ui/gui/page_actions.cpp
+    src/xdraft/ui/gui/picture.cpp
     src/xdraft/ui/gui/ProjectPage.cpp
     src/xdraft/ui/gui/run.cpp
     src/xdraft/ui/gui/Window.cpp
@@ -181,6 +198,13 @@ add_executable(${TARGET} ${SRC})
 if(XDRAFT_GUI AND TARGET x::ui)
     add_library(${TARGET}_gui STATIC ${SRC_GUI})
 endif()
+if(WIN32)
+    enable_language(RC)
+    target_sources(${TARGET} PRIVATE src/xdraft/platform/windows/xdraft.rc) # UTF-8 code page
+    set_source_files_properties(src/xdraft/platform/windows/xdraft.rc
+        PROPERTIES COMPILE_FLAGS "-I ${CMAKE_SOURCE_DIR}/src/xdraft/platform/windows"
+    )
+endif()
 
 # =========================
 # Special Targets
@@ -201,13 +225,13 @@ target_compile_definitions(${TARGET}_core PUBLIC
 target_link_libraries(${TARGET}_core PUBLIC
     utils::utils
     x::app
+    x::design
     x::security
     x::mcp
 )
 target_link_libraries(${TARGET}_core PRIVATE ${TARGET}_tree_sitter)
 target_link_libraries(${TARGET}_front PUBLIC
     ${TARGET}_core
-    x::design
     x::net
     x::web
     x::term

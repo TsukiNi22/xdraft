@@ -26,6 +26,7 @@ File Description:
 #include "xdraft/ui/tty/run.hpp"
 #include "xdraft/ui/web/run.hpp"
 #ifdef XDRAFT_GUI
+    #include "xdraft/ui/gui/picture.hpp"
     #include "xdraft/ui/gui/run.hpp"
 #endif
 #include "xdraft/App.hpp"
@@ -78,7 +79,7 @@ void xdraft::App::openEditor_(void)
 
     if (asked == x::app::Interface::Web) {
         this->_code = xdraft::web::run_editor(xdraft::cli::project_folder(session), session.trustFile,
-            this->_arguments.port, std::cout);
+            this->_arguments.port, std::cout, this->_arguments.lan);
         return;
     }
     #ifdef XDRAFT_GUI
@@ -101,6 +102,9 @@ void xdraft::App::run(void)
         this->openEditor_();
         return;
     }
-    this->_code = xdraft::cli::run_command({this->_arguments, std::cin, std::cout, std::cerr,
-        std::filesystem::current_path(), xdraft::check::trust_file(), {}});
+    xdraft::cli::Session session = {this->_arguments, std::cin, std::cout, std::cerr, std::filesystem::current_path(), xdraft::check::trust_file(), {}};
+    #ifdef XDRAFT_GUI
+        session.picture = xdraft::gui::write_png;
+    #endif
+    this->_code = xdraft::cli::run_command(session);
 }

@@ -159,6 +159,45 @@
         if (answer) x.toast(answer.changed ? "Accepted: undo takes it back" : "Nothing changed", answer.changed ? "ok" : "");
     }
 
+    /* The WebView of the Android application saves no file: the text is shown, to be copied */
+    async function show(file) {
+        const text = x.h("textarea", { class: "exported", readonly: true, rows: 12 });
+
+        text.value = file.text;
+        const copy = await x.modal({
+            title: file.name,
+            body: text,
+            actions: [{ label: "Close", value: false }, { label: "Copy", value: true, kind: "primary" }],
+        });
+        if (!copy) return;
+        await navigator.clipboard.writeText(file.text);
+        x.toast("Copied", "ok");
+    }
+
+    function save(file) {
+        const url = URL.createObjectURL(new Blob([file.text], { type: "text/plain" }));
+        const link = x.h("a", { href: url, download: file.name });
+
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    /* The file is made by the editor, the browser saves it */
+    async function download() {
+        const formats = xd.state.setup.formats;
+        const chosen = await askChoice("Export", "Format", formats);
+        if (chosen === null) return;
+
+        try {
+            const file = await xd.call({ action: "export", format: formats[chosen] });
+
+            if (navigator.userAgent.includes("xdraft-app/")) await show(file);
+            else save(file);
+        } catch (error) {
+            xd.fail(error);
+        }
+    }
+
     function help() {
         const rows = xd.state.setup.actions.filter(action => action.keys.length).map(action => x.h("tr", null,
             x.h("td", { text: action.label }),
@@ -180,6 +219,7 @@
         gaps: () => xd.panels.show("gaps"),
         scan,
         "accept-gaps": acceptGaps,
+        export: download,
         view: () => xd.change({ action: "map", map: !xd.state.data.map }),
         accept: () => decide(true),
         reject: () => decide(false),

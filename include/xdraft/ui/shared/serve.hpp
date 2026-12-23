@@ -23,9 +23,11 @@ File Description:
     //----------------------------------------------------------------//
     /* INCLUDE */
 
-    #include <x/net/http/Server.hpp>   // x::net::Server, ServerOptions
-    #include <x/net/loop/Loop.hpp>     // x::net::Loop
-    #include <functional>              // std::function
+    #include <x/security/tls/Context.hpp> // x::security::Context
+    #include <x/net/http/Server.hpp>      // x::net::Server, ServerOptions
+    #include <x/net/loop/Loop.hpp>        // x::net::Loop
+    #include <functional>                 // std::function
+    #include <memory>                     // std::shared_ptr
 
     //----------------------------------------------------------------//
     /* PROTOTYPE */
@@ -34,7 +36,7 @@ namespace xdraft::ui { // namespace start
 
 // Listens, starts the loop, calls `started`, then waits for SIGINT / SIGTERM and stops both
 void serve_until_stopped(x::net::Loop& loop, x::net::Server& server, const x::net::ServerOptions& options,
-    const std::function<void(void)>& started);
+    const std::function<void(void)>& started, std::shared_ptr<x::security::Context> tls = nullptr);
 
 } // namespace end
 

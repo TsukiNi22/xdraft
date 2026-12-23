@@ -15,6 +15,7 @@
             x.button("New", { kind: "primary", disabled: data.map, onclick: () => xd.run("new") }),
             x.button("Undo", { disabled: !data.canUndo || data.map, onclick: () => xd.run("undo") }),
             x.button("Redo", { disabled: !data.canRedo || data.map, onclick: () => xd.run("redo") }),
+            x.button("Export", { onclick: () => xd.run("export") }),
             x.button("?", { kind: "ghost", label: "Shortcuts", onclick: () => xd.run("help") }));
         x.$("#views").replaceChildren(x.segmented(views, data.map ? "map" : "design",
             id => xd.change({ action: "map", map: id === "map" }), "View"));

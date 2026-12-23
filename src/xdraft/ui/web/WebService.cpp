@@ -20,6 +20,7 @@ File Description:
 
 #define _Exception
 #include <utils/utils.hpp>
+#include "xdraft/core/generate/exports/exports.hpp"
 #include "xdraft/core/model/declaration.hpp"
 #include "xdraft/core/model/outline.hpp"
 #include "xdraft/ui/web/WebService.hpp"
@@ -128,7 +129,11 @@ xdraft::model::Value xdraft::web::WebService::setup(void) const
 
     for (const std::string_view id: xdraft::ui::action_ids())
         actions.push_back({{"id", id}, {"label", xdraft::ui::label_of(id)}, {"keys", xdraft::ui::keys_of(id, xdraft::ui::Front::Web)}});
-    return {{"actions", std::move(actions)}, {"theme", this->_settings.get("theme", "system")}};
+    xdraft::model::Value formats = xdraft::model::Value::array();
+
+    for (const xdraft::exports::FormatInfo& info: xdraft::exports::formats())
+        if (info.format != xdraft::exports::Format::Png) formats.push_back(info.name); // a picture needs Qt
+    return {{"actions", std::move(actions)}, {"theme", this->_settings.get("theme", "system")}, {"formats", std::move(formats)}};
 }
 
 xdraft::model::Value xdraft::web::WebService::state(const std::uint64_t since)
@@ -212,6 +217,21 @@ xdraft::model::Value xdraft::web::WebService::theme_(const std::string& mode)
     return xdraft::model::Value::object();
 }
 
+xdraft::model::Value xdraft::web::WebService::export_(const std::string& format) const
+{
+    const std::optional<xdraft::exports::Format> asked = xdraft::exports::format_of(format);
+
+    if (!asked || *asked == xdraft::exports::Format::Png)
+        throw utils::exception::ErrorException(utils::exception::InternalCode::InvalidArgument, "no export to download: " + format);
+
+    const xdraft::model::Project& project = this->_board.project();
+    const xdraft::exports::FormatInfo& info = xdraft::exports::formats()[static_cast<std::size_t>(*asked)];
+    const std::string name = project.config.name + (this->_board.map() ? "-map." : ".") + std::string(info.extension);
+
+    return {{"name", name}, {"text", xdraft::exports::text_of(xdraft::exports::subject_of(project, this->_board.packs(),
+        this->_board.map()), *asked)}};
+}
+
 xdraft::model::Value xdraft::web::WebService::act(const xdraft::model::Value& request)
 {
     const std::string action = text(request, "action");
@@ -227,6 +247,7 @@ xdraft::model::Value xdraft::web::WebService::act(const xdraft::model::Value& re
         return this->edit_({{"op", "member_put"}, {"id", text(request, "id")}, {"member", xdraft::model::to_value(member)}});
     }
     if (action == "theme") return this->theme_(text(request, "mode"));
+    if (action == "export") return this->export_(text(request, "format"));
     if (action == "scan") return this->scan_();
     if (action == "accept-gaps") return this->acceptGaps_(value_at(request, "ids"));
 

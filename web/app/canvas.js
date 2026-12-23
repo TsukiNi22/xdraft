@@ -185,9 +185,16 @@
             const item = event.target.closest("[data-id]");
             if (event.button !== 0) return;
 
+            /* With a finger the first touch selects and pans, the next one drags what is selected */
+            const chosen = item && (event.pointerType !== "touch" || item.dataset.id === xd.state.selected);
+
             xd.select(item ? item.dataset.id : "");
-            if (item) drag = { id: item.dataset.id, view, from: pointOf(event), dx: 0, dy: 0, pointer: event.pointerId };
+            if (chosen) drag = { id: item.dataset.id, view, from: pointOf(event), dx: 0, dy: 0, pointer: event.pointerId };
         });
+        /* The page must not pan while the finger drags an element */
+        svg.addEventListener("touchstart", event => {
+            if (drag && event.touches.length === 1) event.preventDefault();
+        }, { passive: false });
         svg.addEventListener("pointermove", event => {
             if (drag && !(event.buttons & 1)) drag = null; /* released outside */
             if (!drag) return;

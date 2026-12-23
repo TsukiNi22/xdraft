@@ -35,3 +35,18 @@ What the unit tests cannot cover. Run on a scratch project.
 2. The same on a C++ project with and without `compile_commands.json`.
 3. `xdraft gaps` after designing part of it: accept some from each editor, undo works.
 4. Scan twice with a change between: the former map is listed by the versions.
+
+## Skeletons and exports
+1. `xdraft generate out` for a design of each pack: the files open in their language; a second run keeps every file.
+2. Export every format: SVG and PNG show the boxes and links of the editor, in the window too.
+3. `xdraft export mermaid --github owner/repository:docs/design.mmd` on a scratch repository, with `gh` signed in: asked first, one commit; again: the file is replaced.
+
+## Phone and Android
+1. `xdraft web --lan`: a phone of the network opens the address, accepts the certificate and enters the code.
+2. A wrong code five times: the code changes. A used code is refused.
+3. Build the application (`build_apk.sh android/app.conf` of the libx shell), scan the QR code, pair.
+4. In the application: drag boxes, pan, pinch to zoom; an export shows its text and `Copy` copies it.
+
+## Windows
+1. Build with the MinGW toolchain and run: a project in a folder with accents and a long path opens and saves.
+2. Window, browser and command line behave as on Linux.

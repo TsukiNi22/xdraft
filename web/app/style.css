@@ -4,7 +4,7 @@
 .search .input { width: 100%; }
 #tree button.module { color: var(--text); font-weight: 700; }
 
-#canvas { flex: 1; min-width: 0; overflow: auto; position: relative; touch-action: pan-x pan-y; }
+#canvas { flex: 1; min-width: 0; overflow: auto; position: relative; touch-action: pan-x pan-y pinch-zoom; }
 #canvas svg { display: block; user-select: none; }
 #canvas .empty { padding: var(--pad); }
 
@@ -44,7 +44,10 @@ svg text.warning { fill: var(--warn); }
 .edge polygon.hollow { fill: var(--surface); }
 .edge rect { fill: var(--bg); }
 
+textarea.exported { width: 100%; min-width: min(60vw, 560px); font-family: var(--mono); font-size: 12px; }
+
 @media (max-width: 800px) {
+    .topbar { flex-wrap: wrap; height: auto; }
     .main { flex-direction: column; }
     #panel { width: auto; max-height: 45%; border-left: 0; border-top: 1px solid var(--border); }
 }

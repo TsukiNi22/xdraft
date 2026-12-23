@@ -20,6 +20,7 @@ File Description:
 
 #include "xdraft/ui/web/api.hpp"
 #include "support/Project.hpp"
+#include <sstream>
 
 static constexpr std::uint16_t PORT = 8000;
 
@@ -63,4 +64,33 @@ TEST(WebApi, GivesTheSessionOnce)
     request.query = "ticket=" + access.issueTicket();
     EXPECT_EQ(xdraft::web::page_answer(access, assets, request).status, 303);
     EXPECT_EQ(xdraft::web::page_answer(access, assets, request).status, 403);
+}
+
+TEST(WebApi, PairsAPhoneWithTheCode)
+{
+    std::ostringstream output;
+    xdraft::web::Lan lan({}, {"192.0.2.1"}, output); // no certificate: open() is not called
+    x::net::Access access("xdraft-session");
+    x::web::Assets assets;
+    x::net::Request request = request_of("GET", "/", "");
+
+    access.bind(PORT, "https");
+    request.query = "code=000000000000";
+    EXPECT_EQ(xdraft::web::page_answer(access, assets, request, &lan).status, 403);
+    const std::string code = lan.code();
+    request.query = "code=" + code;
+    EXPECT_EQ(xdraft::web::page_answer(access, assets, request, &lan).status, 303);
+    EXPECT_NE(lan.code(), code); // one code, one phone
+    EXPECT_EQ(xdraft::web::page_answer(access, assets, request, &lan).status, 403);
+}
+
+TEST(WebApi, ChangesTheCodeAfterTooManyTries)
+{
+    std::ostringstream output;
+    xdraft::web::Lan lan({}, {"192.0.2.1"}, output);
+    const std::string code = lan.code();
+
+    for (std::size_t i = 0; i < XDRAFT_PAIRING_TRIES; ++i)
+        EXPECT_FALSE(lan.pair("000000000000"));
+    EXPECT_NE(lan.code(), code);
 }

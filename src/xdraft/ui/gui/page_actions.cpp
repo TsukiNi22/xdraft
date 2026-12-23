@@ -84,6 +84,8 @@ void xdraft::gui::ProjectPage::act(std::string_view action)
         else if (action == "proposals") this->_side->setCurrentIndex(2);
         else if (action == "gaps") this->_side->setCurrentIndex(3);
         else if (action == "scan") this->scan_();
+        else if (action == "export") this->export_();
+        else if (action == "generate") this->generate_();
         else if (action == "accept-gap") this->acceptGaps_();
         else if (action == "zoom-in") this->_canvas->zoom(1.2);
         else if (action == "zoom-out") this->_canvas->zoom(1.0 / 1.2);

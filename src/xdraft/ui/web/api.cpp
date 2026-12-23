@@ -59,18 +59,36 @@ x::net::Response xdraft::web::api_answer(const x::net::Access& access, xdraft::w
     }
 }
 
-x::net::Response xdraft::web::page_answer(x::net::Access& access, const x::web::Assets& assets, const x::net::Request& request)
+// To "/" with the cookie of a session, without one when the browser already has it
+static x::net::Response redirect(const x::net::Access& access, const std::optional<std::string>& session, const bool secure)
+{
+    x::net::Response response = x::net::Response::text(303, "");
+
+    response.headers = {{"Location", "/"}, {"Cache-Control", "no-store"}};
+    if (session) response.headers.insert(response.headers.begin(), {"Set-Cookie", access.setCookie(*session, secure)});
+    return response;
+}
+
+x::net::Response xdraft::web::page_answer(x::net::Access& access, const x::web::Assets& assets, const x::net::Request& request,
+    xdraft::web::Lan* lan)
 {
     if (!access.hostAllowed(request.header("host"))) return x::net::Response::error(403);
 
     const std::optional<std::string> ticket = request.parameter("ticket");
+    const std::optional<std::string> code = lan ? request.parameter("code") : std::nullopt;
+
+    if (code) {
+        if (access.hasSession(request.header("cookie"))) return redirect(access, std::nullopt, true);
+        if (!lan->pair(*code))
+            return x::net::Response::text(403, "Wrong code: use the one `xdraft web --lan` shows now\n");
+        // a ticket made and used at once: Access gives sessions for tickets only
+        const std::optional<std::string> session = access.redeem(access.issueTicket());
+        return redirect(access, session, true);
+    }
     if (!ticket) return x::web::respond(assets, request);
 
     const std::optional<std::string> session = access.redeem(*ticket);
     if (!session)
         return x::net::Response::text(403, "This link was used or is too old: start `xdraft web` again\n");
-
-    x::net::Response response = x::net::Response::text(303, "");
-    response.headers = {{"Set-Cookie", access.setCookie(*session)}, {"Location", "/"}, {"Cache-Control", "no-store"}};
-    return response;
+    return redirect(access, session, lan != nullptr);
 }

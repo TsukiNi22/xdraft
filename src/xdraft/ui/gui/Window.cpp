@@ -43,8 +43,8 @@ File Description:
 static constexpr int REFRESH_MS = 1000; // another editor or an AI may change the files
 
 // Actions of the toolbar, an empty one is a separator
-static constexpr std::array<std::string_view, 17> BAR = {
-    "new", "link", "delete", "", "undo", "redo", "", "check", "view", "proposals", "gaps", "scan", "", "open", "project", "", "help",
+static constexpr std::array<std::string_view, 19> BAR = {
+    "new", "link", "delete", "", "undo", "redo", "", "check", "view", "proposals", "gaps", "scan", "export", "generate", "", "open", "project", "", "help",
 };
 // Shared actions of the window that the help of the terminal does not list
 static constexpr std::array<std::string_view, 3> WINDOW_ONLY = {"close", "zoom-in", "zoom-out"};
