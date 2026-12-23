@@ -30,10 +30,35 @@ File Description:
 #include <x/app/paths/Paths.hpp>
 #include <system_error>
 #include <algorithm>
+#include <format>
 #include <set>
 
 static constexpr std::uintmax_t FILE_LIMIT = 1024 * 1024; // of one pack
 static constexpr std::size_t NEEDS_LIMIT = 64; // packs of one project
+
+// What `packs new` writes, {0} is the name of the pack
+static constexpr std::string_view FIRST_PACK = R"(# A custom node pack of this project. Format: FORMAT.md of xdraft, "Node packs"
+name = "{0}"
+title = "{0}"
+version = "1"
+requires = []
+
+[[types]]
+name = "{0}_node"
+title = "{0} node"
+tone = "info"
+
+[[types.fields]]
+name = "owner"
+type = "string"
+title = "Owner"
+
+[[links]]
+name = "{0}_link"
+title = "{0} link"
+category = "dependency"
+head = "arrow"
+)";
 
 [[noreturn]] static void fail(const utils::exception::InternalCode code, const std::string& what)
 {
@@ -309,4 +334,34 @@ void xdraft::pack::export_pack(const xdraft::pack::PackSet& packs, std::string_v
     if (it == packs.packs().end()) fail(utils::exception::InternalCode::UnknownId, "no such pack: " + std::string(name));
     if (std::filesystem::exists(to, error)) fail(utils::exception::InternalCode::InvalidAction, "the file exists: " + to.string());
     x::app::write_file(to, x::app::read_file(it->file).value_or(""), x::app::Access::Shared);
+}
+
+std::filesystem::path xdraft::pack::create_pack(const std::filesystem::path& project, std::string_view name)
+{
+    const std::string pack(name);
+    const std::filesystem::path to = project / "packs" / (pack + ".toml");
+    std::error_code error;
+
+    if (!xdraft::model::valid_name(name) || name == "base")
+        fail(utils::exception::InternalCode::InvalidArgument, "invalid pack name: " + pack);
+    if (std::filesystem::exists(to, error)) fail(utils::exception::InternalCode::InvalidAction, "the file exists: " + to.string());
+    x::app::write_file(to, std::format(FIRST_PACK, pack), x::app::Access::Shared);
+    return to;
+}
+
+std::vector<std::string> xdraft::pack::enabled_packs(std::vector<std::string> packs, const std::vector<std::string>& names,
+    const std::vector<std::filesystem::path>& folders)
+{
+    const xdraft::pack::PackSet added(names, folders);
+
+    if (!added.problems().empty()) fail(utils::exception::InternalCode::UnknownId, added.problems().front());
+    for (const std::string& name: names)
+        if (name != "base" && std::ranges::find(packs, name) == packs.end()) packs.push_back(name);
+    return packs;
+}
+
+std::vector<std::string> xdraft::pack::disabled_pack(std::vector<std::string> packs, std::string_view name)
+{
+    if (std::erase(packs, name) == 0) fail(utils::exception::InternalCode::UnknownId, "the project does not name the pack '" + std::string(name) + "'");
+    return packs;
 }

@@ -87,6 +87,13 @@ xdraft::pack::Pack load_pack(const std::filesystem::path& file); // throws Read,
 // Copies a valid pack in the project, `force` to replace one of the same name. Returns its name
 std::string import_pack(const std::filesystem::path& project, const std::filesystem::path& file, const bool force);
 void export_pack(const xdraft::pack::PackSet& packs, std::string_view name, const std::filesystem::path& to); // never overwrites
+// Writes a first custom pack in the project and returns its file. Never overwrites
+std::filesystem::path create_pack(const std::filesystem::path& project, std::string_view name);
+/* list of project.toml */
+// `packs` with `names` added. Throws UnknownId when one of them, or one it needs, can't be loaded
+std::vector<std::string> enabled_packs(std::vector<std::string> packs, const std::vector<std::string>& names,
+    const std::vector<std::filesystem::path>& folders);
+std::vector<std::string> disabled_pack(std::vector<std::string> packs, std::string_view name); // throws UnknownId
 
 } // namespace end
 

@@ -60,18 +60,56 @@ static void list_of_packs(const xdraft::cli::Session& session)
     if (session.arguments.common.json) xdraft::cli::print_value(session, list);
 }
 
+static std::vector<std::filesystem::path> folders_of(const xdraft::model::Workspace& workspace)
+{
+    return xdraft::pack::project_folders(workspace.folder());
+}
+
+// The new list of project.toml, told back
+static void set_packs(const xdraft::cli::Session& session, xdraft::model::Workspace& workspace, const std::vector<std::string>& packs)
+{
+    workspace.setSetting("packs", packs);
+    session.output << "packs:";
+    for (const std::string& name: packs)
+        session.output << " " << name;
+    session.output << std::endl;
+}
+
+static void change_packs(const xdraft::cli::Session& session)
+{
+    const std::vector<std::string>& targets = session.arguments.targets;
+    xdraft::model::Workspace workspace = xdraft::cli::open_workspace(session);
+    const std::vector<std::string> current = workspace.project().config.packs;
+
+    if (targets.front() == "use") {
+        set_packs(session, workspace,
+            xdraft::pack::enabled_packs(current, {targets.begin() + 1, targets.end()}, folders_of(workspace)));
+    } else if (targets.front() == "drop") {
+        set_packs(session, workspace, xdraft::pack::disabled_pack(current, targets.at(1)));
+    } else {
+        const std::filesystem::path file = xdraft::pack::create_pack(workspace.folder(), targets.at(1));
+        session.output << "created: " << file.string() << std::endl;
+        set_packs(session, workspace, xdraft::pack::enabled_packs(current, {targets.at(1)}, folders_of(workspace)));
+    }
+}
+
 int xdraft::cli::packs_command(const xdraft::cli::Session& session)
 {
-    static constexpr std::string_view USAGE = "packs [list|import <file> [--force]|export <name> <file>]";
+    static constexpr std::string_view USAGE =
+        "packs [list|new <name>|use <name>...|drop <name>|import <file> [--force]|export <name> <file>]";
+    static constexpr std::size_t WORDS_LIMIT = 65; // `use` and the packs of one project
     const std::vector<std::string>& targets = session.arguments.targets;
 
-    xdraft::cli::expect_words(session, 0, 3, USAGE);
+    xdraft::cli::expect_words(session, 0, WORDS_LIMIT, USAGE);
     if (targets.empty() || (targets.size() == 1 && targets.front() == "list")) {
         list_of_packs(session);
+    } else if ((targets.front() == "use" && targets.size() > 1)
+        || ((targets.front() == "new" || targets.front() == "drop") && targets.size() == 2)) {
+        change_packs(session);
     } else if (targets.front() == "import" && targets.size() == 2) {
         const std::string name = xdraft::pack::import_pack(xdraft::cli::project_folder(session),
             session.current / targets.at(1), session.arguments.force);
-        session.output << "imported: " << name << " (add it to the packs of project.toml to load it)" << std::endl;
+        session.output << "imported: " << name << " (load it with `xdraft packs use " << name << "`)" << std::endl;
     } else if (targets.front() == "export" && targets.size() == 3) {
         const xdraft::model::Workspace workspace = xdraft::cli::open_workspace(session);
         xdraft::pack::export_pack(xdraft::cli::packs_of(workspace, session.errors), targets.at(1), session.current / targets.at(2));

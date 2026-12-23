@@ -14,6 +14,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.4.0]
+
+### Added
+- Packs for web projects: JavaScript / TypeScript, React, HTML / CSS, REST / WebSocket, database, Docker, build / CI
+- Custom packs: `xdraft packs new`, `use` and `drop`, beside `import` and `export`
+
 ## [0.3.0]
 
 ### Added

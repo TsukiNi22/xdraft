@@ -1,0 +1,73 @@
+# Build and CI: workflows, jobs and their order
+name = "ci"
+title = "Build / CI"
+version = "1"
+
+[[types]]
+name = "workflow"
+title = "Workflow"
+tone = "accent"
+
+[[types.fields]]
+name = "trigger"
+type = "string"
+title = "Trigger"
+
+[[types]]
+name = "job"
+title = "Job"
+tone = "info"
+members = ["step"]
+
+[[types.fields]]
+name = "runner"
+type = "string"
+title = "Runner"
+
+[[types]]
+name = "target"
+title = "Build target"
+tone = "warn"
+members = ["source"]
+
+[[links]]
+name = "runs"
+title = "runs"
+from = ["workflow"]
+to = ["job"]
+category = "dependency"
+head = "diamond"
+
+[[links]]
+name = "after"
+title = "runs after"
+from = ["job"]
+to = ["job"]
+category = "dependency"
+head = "arrow"
+
+[[links]]
+name = "builds"
+title = "builds"
+from = ["job", "target"]
+to = ["target"]
+category = "dependency"
+line = "dashed"
+head = "arrow"
+
+[[templates]]
+type = "job"
+path = ".github/workflows/{{snake}}.yml"
+content = '''
+name: {{name}}
+on: [push]
+jobs:
+  {{snake}}:
+    runs-on: {{runner}}{{^runner}}ubuntu-latest{{/runner}}
+    steps:
+      - uses: actions/checkout@v4
+{{#steps}}
+      - name: "{{name}}"
+        run: "{{summary}}"
+{{/steps}}
+'''

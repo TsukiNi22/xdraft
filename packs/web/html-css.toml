@@ -1,0 +1,80 @@
+# HTML / CSS and Tailwind: pages, sections and style sheets
+name = "html-css"
+title = "HTML / CSS"
+version = "1"
+
+[[types]]
+name = "page"
+title = "Page"
+tone = "accent"
+members = ["section"]
+
+[[types.fields]]
+name = "tailwind"
+type = "bool"
+title = "Tailwind"
+
+[[types]]
+name = "partial"
+title = "Partial"
+tone = "info"
+members = ["section"]
+
+[[types]]
+name = "stylesheet"
+title = "Style sheet"
+tone = "warn"
+members = ["selector"]
+
+[[links]]
+name = "includes"
+title = "includes"
+from = ["page", "partial"]
+to = ["partial"]
+category = "dependency"
+head = "diamond"
+
+[[links]]
+name = "styles"
+title = "is styled by"
+from = ["page", "partial", "stylesheet"]
+to = ["stylesheet"]
+category = "dependency"
+line = "dashed"
+head = "arrow"
+
+[[templates]]
+type = "page"
+path = "web/{{id}}.html"
+content = '''
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{name}}</title>
+{{#uses}}
+    <link rel="stylesheet" href="{{relative}}.css">
+{{/uses}}
+{{#tailwind}}
+    <link rel="stylesheet" href="tailwind.css">
+{{/tailwind}}
+</head>
+<body>
+{{#sections}}
+    <section id="{{snake}}">
+    </section>
+{{/sections}}
+</body>
+</html>
+'''
+
+[[templates]]
+type = "stylesheet"
+path = "web/{{id}}.css"
+content = '''
+{{#selectors}}
+{{name}} {
+}
+{{/selectors}}
+'''

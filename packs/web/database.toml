@@ -1,0 +1,55 @@
+# Relational database: tables, views and their references
+name = "database"
+title = "Database"
+version = "1"
+builtins = [
+    "INTEGER", "BIGINT", "SMALLINT", "TEXT", "VARCHAR", "CHAR", "BOOLEAN", "REAL", "DOUBLE", "NUMERIC",
+    "DECIMAL", "DATE", "TIME", "TIMESTAMP", "BLOB", "JSON", "UUID", "SERIAL", "PRIMARY", "KEY", "NOT",
+    "NULL", "UNIQUE",
+]
+
+[[types]]
+name = "table"
+title = "Table"
+tone = "accent"
+members = ["column", "constraint", "index"]
+
+[[types]]
+name = "view"
+title = "View"
+tone = "info"
+members = ["column"]
+
+[[links]]
+name = "references"
+title = "references"
+from = ["table"]
+to = ["table"]
+category = "dependency"
+head = "arrow"
+
+[[links]]
+name = "reads"
+title = "reads"
+from = ["view"]
+to = ["table", "view"]
+category = "dependency"
+line = "dashed"
+head = "arrow"
+
+[[templates]]
+type = "table"
+path = "sql/{{id}}.sql"
+content = '''
+{{#summary}}
+-- {{summary}}
+{{/summary}}
+CREATE TABLE {{snake}} (
+{{#columns}}
+    {{name}} {{type}}{{^type}}TEXT{{/type}}{{#sep}},{{/sep}}{{^sep}}{{#has_constraints}},{{/has_constraints}}{{/sep}}
+{{/columns}}
+{{#constraints}}
+    {{name}}{{#sep}},{{/sep}}
+{{/constraints}}
+);
+'''

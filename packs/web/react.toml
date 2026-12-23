@@ -1,0 +1,96 @@
+# React: components, hooks and contexts
+name = "react"
+title = "React"
+version = "1"
+requires = ["javascript"]
+builtins = ["ReactNode", "ReactElement", "JSX.Element", "Ref", "RefObject", "Dispatch", "SetStateAction"]
+
+[[types]]
+name = "component"
+title = "Component"
+tone = "accent"
+members = ["prop", "state", "method"]
+
+[[types]]
+name = "hook"
+title = "Hook"
+tone = "info"
+members = ["param"]
+
+[[types.fields]]
+name = "returns"
+type = "string"
+title = "Returns"
+
+[[types]]
+name = "context"
+title = "Context"
+tone = "warn"
+members = ["field"]
+
+[[links]]
+name = "renders"
+title = "renders"
+from = ["component"]
+to = ["component"]
+category = "dependency"
+head = "arrow"
+
+[[links]]
+name = "provides"
+title = "provides"
+from = ["component"]
+to = ["context"]
+category = "dependency"
+line = "dashed"
+head = "diamond"
+
+[[templates]]
+type = "component"
+path = "src/{{id}}.tsx"
+content = '''
+{{#uses}}
+import { {{name}} } from "{{relative}}";
+{{/uses}}
+
+export interface {{name}}Props {
+{{#props}}
+    {{name}}: {{type}}{{^type}}unknown{{/type}};
+{{/props}}
+}
+
+{{#summary}}
+// {{summary}}
+{{/summary}}
+export function {{name}}(props: {{name}}Props) {
+    return <div />;
+}
+'''
+
+[[templates]]
+type = "hook"
+path = "src/{{id}}.ts"
+content = '''
+{{#uses}}
+import { {{name}} } from "{{relative}}";
+{{/uses}}
+
+export function {{name}}({{#params}}{{name}}: {{type}}{{^type}}unknown{{/type}}{{#sep}}, {{/sep}}{{/params}}): {{returns}}{{^returns}}void{{/returns}} {
+    throw new Error("not implemented");
+}
+'''
+
+[[templates]]
+type = "context"
+path = "src/{{id}}.tsx"
+content = '''
+import { createContext } from "react";
+
+export interface {{name}}Value {
+{{#fields}}
+    {{name}}: {{type}}{{^type}}unknown{{/type}};
+{{/fields}}
+}
+
+export const {{name}} = createContext<{{name}}Value | null>(null);
+'''

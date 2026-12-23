@@ -1,0 +1,78 @@
+# Docker and Compose: containers, networks and storage
+name = "docker"
+title = "Docker"
+version = "1"
+
+[[types]]
+name = "container"
+title = "Container"
+tone = "accent"
+members = ["env", "volume", "port"]
+
+[[types.fields]]
+name = "image"
+type = "string"
+title = "Image"
+
+[[types]]
+name = "network"
+title = "Network"
+tone = "info"
+
+[[types]]
+name = "storage"
+title = "Storage"
+tone = "warn"
+
+[[links]]
+name = "needs"
+title = "needs"
+from = ["container"]
+to = ["container"]
+category = "dependency"
+head = "arrow"
+
+[[links]]
+name = "joins"
+title = "joins"
+from = ["container"]
+to = ["network"]
+category = "dependency"
+line = "dashed"
+head = "none"
+
+[[links]]
+name = "mounts"
+title = "mounts"
+from = ["container"]
+to = ["storage"]
+category = "dependency"
+line = "dashed"
+head = "diamond"
+
+[[templates]]
+type = "container"
+path = "docker/{{id}}.compose.yaml"
+content = '''
+services:
+  {{snake}}:
+    image: "{{image}}{{^image}}{{snake}}:latest{{/image}}"
+{{#has_ports}}
+    ports:
+{{/has_ports}}
+{{#ports}}
+      - "{{name}}"
+{{/ports}}
+{{#has_envs}}
+    environment:
+{{/has_envs}}
+{{#envs}}
+      - "{{name}}"
+{{/envs}}
+{{#has_volumes}}
+    volumes:
+{{/has_volumes}}
+{{#volumes}}
+      - "{{name}}"
+{{/volumes}}
+'''

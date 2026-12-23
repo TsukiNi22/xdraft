@@ -54,6 +54,7 @@ static const char* const DESCRIPTION =
     "  xdraft proposals [accept|reject <id>]\n"
     "  xdraft version [save <label>|diff <id> [id]|restore <id>]\n"
     "  xdraft history                      last edits (--count)\n"
+    "  xdraft packs [new|use|drop <name>]  node packs of the project, `new` writes a custom one\n"
     "  xdraft packs [import <file>|export <name> <file>]\n"
     "  xdraft level [none|read|propose|write]   what an AI may do\n"
     "  xdraft mcp                          MCP server on stdio (--http, --port)\n"

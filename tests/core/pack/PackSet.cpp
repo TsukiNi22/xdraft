@@ -99,3 +99,29 @@ TEST(PackSet, ImportsAndExportsAPack)
     EXPECT_CODE((xdraft::pack::export_pack(packs, "mine", out), 0), InvalidAction);
     EXPECT_CODE((xdraft::pack::export_pack(packs, "other", out), 0), UnknownId);
 }
+
+TEST(PackSet, WritesACustomPackThatLoads)
+{
+    const xdraft::test::Project project;
+    const std::filesystem::path file = xdraft::pack::create_pack(project.folder, "game");
+
+    EXPECT_EQ(xdraft::pack::load_pack(file).name, "game");
+    const xdraft::pack::PackSet packs({"game"}, xdraft::pack::project_folders(project.folder));
+    EXPECT_NE(packs.type("game_node"), nullptr);
+    EXPECT_NE(packs.link("game_link"), nullptr);
+    EXPECT_CODE((xdraft::pack::create_pack(project.folder, "game"), 0), InvalidAction);
+    EXPECT_CODE((xdraft::pack::create_pack(project.folder, "../game"), 0), InvalidArgument);
+    EXPECT_CODE((xdraft::pack::create_pack(project.folder, "base"), 0), InvalidArgument);
+}
+
+TEST(PackSet, ChangesTheListOfAProject)
+{
+    const std::vector<std::filesystem::path> folders = xdraft::pack::builtin_folders();
+    const std::vector<std::string> one = xdraft::pack::enabled_packs({}, {"object"}, folders);
+
+    EXPECT_EQ(one, std::vector<std::string>({"object"}));
+    EXPECT_EQ(xdraft::pack::enabled_packs(one, {"object", "base"}, folders), one);
+    EXPECT_CODE((xdraft::pack::enabled_packs(one, {"nothing"}, folders), 0), UnknownId);
+    EXPECT_TRUE(xdraft::pack::disabled_pack(one, "object").empty());
+    EXPECT_CODE((xdraft::pack::disabled_pack(one, "python"), 0), UnknownId);
+}

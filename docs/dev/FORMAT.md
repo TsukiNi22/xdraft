@@ -161,7 +161,17 @@ operations to the design as it is now; rejecting deletes the file.
 
 ## Node packs
 
-A pack is data only, one TOML file.
+A pack is data only, one TOML file, named as the pack. Those of the project (`packs/`) are searched before those of
+xdraft, so a project can add types or replace a whole pack.
+
+| Command | Effect |
+|---|---|
+| `xdraft packs` | the packs the project loads |
+| `xdraft packs new <name>` | writes `packs/<name>.toml`, a first custom pack, and loads it |
+| `xdraft packs use <name>...` | adds packs to `project.toml` |
+| `xdraft packs drop <name>` | removes one; elements of its types are then reported by `xdraft check` |
+| `xdraft packs import <file>` | copies a pack file in the project (`--force` replaces) |
+| `xdraft packs export <name> <file>` | writes a loaded pack to a new file |
 
 ```toml
 name = "object"

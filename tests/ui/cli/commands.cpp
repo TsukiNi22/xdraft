@@ -159,3 +159,15 @@ TEST(Commands, RefuseWhatTheyDoNotKnow)
     EXPECT_CODE(run(project, {"set", "A", "colour=red"}), InvalidArgument);
     EXPECT_CODE(run(project, {"set", "A", "field.final=yes"}), InvalidArgument);
 }
+
+TEST(Commands, AddACustomPack)
+{
+    const xdraft::test::Project project;
+
+    EXPECT_EQ(run(project, {"packs", "new", "game"}).code, 0);
+    EXPECT_EQ(run(project, {"add", "Hero", "game_node"}).code, 0);
+    EXPECT_TRUE(has(run(project, {"packs", "drop", "game"}).output, "packs:"));
+    EXPECT_CODE(run(project, {"packs", "drop", "game"}), UnknownId);
+    EXPECT_TRUE(has(run(project, {"packs", "use", "game"}).output, "game"));
+    EXPECT_CODE(run(project, {"packs", "use", "nothing"}), UnknownId);
+}

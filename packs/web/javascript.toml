@@ -1,0 +1,85 @@
+# JavaScript / TypeScript and Node: the object and functional packs with TypeScript skeletons
+name = "javascript"
+title = "JavaScript / TypeScript"
+version = "1"
+requires = ["object", "functional"]
+builtins = [
+    "string", "number", "boolean", "bigint", "symbol", "any", "unknown", "never", "void", "null",
+    "undefined", "object", "Promise", "Array", "Record", "Map", "Set", "Date", "RegExp", "Error",
+    "Partial", "Readonly", "Buffer",
+]
+
+[[templates]]
+type = "class"
+path = "src/{{id}}.ts"
+content = '''
+{{#parents}}
+import { {{name}} } from "{{relative}}";
+{{/parents}}
+{{#uses}}
+import { {{name}} } from "{{relative}}";
+{{/uses}}
+
+{{#summary}}
+// {{summary}}
+{{/summary}}
+export class {{name}}{{#has_bases}} extends {{/has_bases}}{{#bases}}{{name}}{{#sep}}, {{/sep}}{{/bases}}{{#has_interfaces}} implements {{/has_interfaces}}{{#interfaces}}{{name}}{{#sep}}, {{/sep}}{{/interfaces}} {
+{{#private_fields}}
+    private {{name}}!: {{type}}{{^type}}unknown{{/type}};
+{{/private_fields}}
+{{#public_fields}}
+    {{name}}!: {{type}}{{^type}}unknown{{/type}};
+{{/public_fields}}
+{{#methods}}
+
+    {{#static}}static {{/static}}{{name}}({{#params}}{{name}}: {{type}}{{^type}}unknown{{/type}}{{#sep}}, {{/sep}}{{/params}}): {{type}}{{^type}}void{{/type}} {
+        throw new Error("not implemented");
+    }
+{{/methods}}
+}
+'''
+
+[[templates]]
+type = "interface"
+path = "src/{{id}}.ts"
+content = '''
+{{#parents}}
+import { {{name}} } from "{{relative}}";
+{{/parents}}
+
+{{#summary}}
+// {{summary}}
+{{/summary}}
+export interface {{name}}{{#has_parents}} extends {{/has_parents}}{{#parents}}{{name}}{{#sep}}, {{/sep}}{{/parents}} {
+{{#methods}}
+    {{name}}({{#params}}{{name}}: {{type}}{{^type}}unknown{{/type}}{{#sep}}, {{/sep}}{{/params}}): {{type}}{{^type}}void{{/type}};
+{{/methods}}
+}
+'''
+
+[[templates]]
+type = "enum"
+path = "src/{{id}}.ts"
+content = '''
+export enum {{name}} {
+{{#values}}
+    {{name}},
+{{/values}}
+}
+'''
+
+[[templates]]
+type = "function"
+path = "src/{{id}}.ts"
+content = '''
+{{#uses}}
+import { {{name}} } from "{{relative}}";
+{{/uses}}
+
+{{#summary}}
+// {{summary}}
+{{/summary}}
+export function {{name}}({{#params}}{{name}}: {{type}}{{^type}}unknown{{/type}}{{#sep}}, {{/sep}}{{/params}}): {{returns}}{{^returns}}void{{/returns}} {
+    throw new Error("not implemented");
+}
+'''

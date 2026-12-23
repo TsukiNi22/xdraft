@@ -1,0 +1,87 @@
+# REST and WebSocket APIs: services, endpoints and messages
+name = "api"
+title = "REST / WebSocket"
+version = "1"
+requires = ["object"]
+builtins = ["string", "number", "integer", "boolean", "array", "object", "uuid", "date", "time"]
+
+[[types]]
+name = "service"
+title = "Service"
+tone = "accent"
+members = ["method"]
+
+[[types]]
+name = "endpoint"
+title = "Endpoint"
+tone = "info"
+members = ["param", "response"]
+
+[[types.fields]]
+name = "method"
+type = "string"
+title = "HTTP method"
+
+[[types.fields]]
+name = "path"
+type = "string"
+title = "Path"
+
+[[types.fields]]
+name = "auth"
+type = "bool"
+title = "Authenticated"
+
+[[types]]
+name = "websocket"
+title = "WebSocket"
+tone = "warn"
+members = ["message"]
+
+[[types.fields]]
+name = "path"
+type = "string"
+title = "Path"
+
+[[links]]
+name = "serves"
+title = "serves"
+from = ["service"]
+to = ["endpoint", "websocket"]
+category = "dependency"
+head = "diamond"
+
+[[links]]
+name = "requests"
+title = "requests"
+to = ["endpoint", "websocket"]
+category = "call"
+line = "dashed"
+head = "arrow"
+
+[[templates]]
+type = "endpoint"
+path = "api/{{id}}.yaml"
+content = '''
+"{{path}}{{^path}}/{{snake}}{{/path}}":
+  {{method}}{{^method}}get{{/method}}:
+    summary: "{{summary}}"
+{{#has_params}}
+    parameters:
+{{/has_params}}
+{{#params}}
+      - name: "{{name}}"
+        in: query
+        schema:
+          type: "{{type}}{{^type}}string{{/type}}"
+{{/params}}
+    responses:
+{{#responses}}
+      "{{name}}":
+        description: "{{summary}}"
+{{/responses}}
+{{^has_responses}}
+      "200":
+        description: "OK"
+{{/has_responses}}
+'''
