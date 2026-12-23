@@ -1,0 +1,114 @@
+# Rust: the object and functional packs with the skeletons of the language
+name = "rust"
+title = "Rust"
+version = "1"
+requires = ["object", "functional"]
+builtins = [
+    "bool", "char", "str", "String", "u8", "u16", "u32", "u64", "u128", "usize", "i8", "i16", "i32",
+    "i64", "i128", "isize", "f32", "f64", "Vec", "Option", "Result", "Box", "Rc", "Arc", "HashMap",
+    "HashSet", "BTreeMap", "BTreeSet", "Path", "PathBuf", "Self", "std::*", "dyn", "impl", "mut",
+]
+
+[[templates]]
+type = "struct"
+path = "src/{{module}}/{{snake}}.rs"
+content = '''
+{{#uses}}
+use crate::{{#scope}}{{scope}}::{{/scope}}{{snake}}::{{name}};
+{{/uses}}
+
+{{#summary}}
+/// {{summary}}
+{{/summary}}
+pub struct {{name}} {
+{{#public_fields}}
+    pub {{name}}: {{type}},
+{{/public_fields}}
+{{#private_fields}}
+    {{name}}: {{type}},
+{{/private_fields}}
+}
+{{#has_methods}}
+
+impl {{name}} {
+{{#methods}}
+    pub fn {{name}}({{^static}}&self{{#has_params}}, {{/has_params}}{{/static}}{{#params}}{{name}}: {{type}}{{#sep}}, {{/sep}}{{/params}}){{#returns}} -> {{type}}{{/returns}} {
+        unimplemented!()
+    }
+{{/methods}}
+}
+{{/has_methods}}
+'''
+
+[[templates]]
+type = "class"
+path = "src/{{module}}/{{snake}}.rs"
+content = '''
+{{#parents}}
+use crate::{{#scope}}{{scope}}::{{/scope}}{{snake}}::{{name}};
+{{/parents}}
+{{#uses}}
+use crate::{{#scope}}{{scope}}::{{/scope}}{{snake}}::{{name}};
+{{/uses}}
+
+{{#summary}}
+/// {{summary}}
+{{/summary}}
+pub struct {{name}} {
+{{#fields}}
+    {{name}}: {{type}},
+{{/fields}}
+}
+
+impl {{name}} {
+{{#methods}}
+    pub fn {{name}}({{^static}}&self{{#has_params}}, {{/has_params}}{{/static}}{{#params}}{{name}}: {{type}}{{#sep}}, {{/sep}}{{/params}}){{#returns}} -> {{type}}{{/returns}} {
+        unimplemented!()
+    }
+{{/methods}}
+}
+'''
+
+[[templates]]
+type = "interface"
+path = "src/{{module}}/{{snake}}.rs"
+content = '''
+{{#summary}}
+/// {{summary}}
+{{/summary}}
+pub trait {{name}} {
+{{#methods}}
+    fn {{name}}(&self{{#params}}, {{name}}: {{type}}{{/params}}){{#returns}} -> {{type}}{{/returns}};
+{{/methods}}
+}
+'''
+
+[[templates]]
+type = "enum"
+path = "src/{{module}}/{{snake}}.rs"
+content = '''
+{{#summary}}
+/// {{summary}}
+{{/summary}}
+pub enum {{name}} {
+{{#values}}
+    {{name}},
+{{/values}}
+}
+'''
+
+[[templates]]
+type = "function"
+path = "src/{{module}}/{{snake}}.rs"
+content = '''
+{{#uses}}
+use crate::{{#scope}}{{scope}}::{{/scope}}{{snake}}::{{name}};
+{{/uses}}
+
+{{#summary}}
+/// {{summary}}
+{{/summary}}
+pub fn {{snake}}({{#params}}{{name}}: {{type}}{{#sep}}, {{/sep}}{{/params}}){{#returns}} -> {{returns}}{{/returns}} {
+    unimplemented!()
+}
+'''

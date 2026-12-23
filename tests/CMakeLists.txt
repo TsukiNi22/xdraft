@@ -34,6 +34,7 @@ set(SRC_TESTS
     core/pack/PackSet.cpp
 
     # Core (sub-part: view)
+    core/view/tree.cpp
     core/view/view.cpp
 
     # Core (sub-part: mcp)
@@ -43,6 +44,8 @@ set(SRC_TESTS
     ui/cli/commands.cpp
     ui/shared/Board.cpp
     ui/tty/Screen.cpp
+    ui/web/api.cpp
+    ui/web/WebService.cpp
 )
 add_executable(unit_tests ${SRC_TESTS})
 

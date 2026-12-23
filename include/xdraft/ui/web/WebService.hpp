@@ -1,0 +1,73 @@
+/**************************************************************\
+
+ ██╗  ██╗ █████╗ ██████╗ ████████╗ █████╗ ███╗   ██╗██╗ █████╗
+ ╚██╗██╔╝██╔══██╗██╔══██╗╚══██╔══╝██╔══██╗████╗  ██║██║██╔══██╗
+  ╚███╔╝ ███████║██████╔╝   ██║   ███████║██╔██╗ ██║██║███████║
+  ██╔██╗ ██╔══██║██╔══██╗   ██║   ██╔══██║██║╚██╗██║██║██╔══██║
+ ██╔╝ ██╗██║  ██║██║  ██║   ██║   ██║  ██║██║ ╚████║██║██║  ██║
+ ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝╚═╝  ╚═╝
+
+Edition:
+##  @date 23/12/2026 by @author TsukiNi
+
+File Name:
+##  @file WebService.hpp
+
+File Description:
+##  What the web editor asks for and does, on one board: no socket here
+\**************************************************************/
+
+#ifndef WEBSERVICE_H
+    #define WEBSERVICE_H
+
+    //----------------------------------------------------------------//
+    /* INCLUDE */
+
+    #define _Attribute
+    #include <utils/utils.hpp>                   // _nodiscard
+    #include "../../core/model/ModelType.hpp"    // xdraft::model::Value
+    #include "../shared/Board.hpp"               // xdraft::ui::Board
+    #include <x/app/settings/Document.hpp>       // x::app::Document
+    #include <string_view>                       // std::string_view
+    #include <filesystem>                        // std::filesystem::path
+    #include <cstdint>                           // std::uint64_t
+
+    //----------------------------------------------------------------//
+    /* CLASS */
+
+namespace xdraft::web { // namespace start
+
+// Not thread safe: the server runs every request on the thread of its loop
+class WebService {
+    private:
+        xdraft::ui::Board _board;
+        x::app::Document _settings; // the theme, shared with the window
+        std::uint64_t _revision = 1; // grows with every change of what is shown
+
+        // ---------- Pre-Function -------- //
+        /* state */
+        _nodiscard xdraft::model::Value findings_(void) const;
+        _nodiscard xdraft::model::Value proposals_(void);
+        _nodiscard xdraft::model::Value types_(void) const;
+        /* actions */
+        _nodiscard xdraft::model::Value element_(const std::string& id) const;
+        _nodiscard xdraft::model::Value search_(const std::string& text) const;
+        _nodiscard xdraft::model::Value history_(const bool redo);
+        _nodiscard xdraft::model::Value edit_(const xdraft::model::Value& ops);
+        _nodiscard xdraft::model::Value theme_(const std::string& mode);
+
+    public:
+        // ---------- Pre-Function -------- //
+        _nodiscard xdraft::model::Value setup(void) const; // what never changes: keys, theme
+        _nodiscard xdraft::model::Value state(const std::uint64_t since); // the revision alone when nothing is newer
+        _nodiscard xdraft::model::Value act(const xdraft::model::Value& request); // throws, nothing is changed then
+
+        // ---------- Constructor --------- //
+        // `runtime`: empty for the folder of the user
+        WebService(const std::filesystem::path& folder, const std::filesystem::path& trustFile,
+            const std::filesystem::path& settingsFile, const std::filesystem::path& runtime = {});
+};
+
+} // namespace end
+
+#endif /* WEBSERVICE_H */

@@ -1,0 +1,83 @@
+# C: functions, structs and enums, one header and one source per element
+name = "c"
+title = "C"
+version = "1"
+requires = ["functional", "object"]
+builtins = [
+    "void", "bool", "char", "short", "int", "long", "unsigned", "signed", "float", "double", "size_t",
+    "ssize_t", "FILE", "int8_t", "int16_t", "int32_t", "int64_t", "uint8_t", "uint16_t", "uint32_t",
+    "uint64_t", "const", "struct", "enum", "union",
+]
+
+[[templates]]
+type = "struct"
+path = "include/{{id}}.h"
+content = '''
+#ifndef {{upper}}_H
+    #define {{upper}}_H
+
+{{#uses}}
+    #include "{{id}}.h"
+{{/uses}}
+
+{{#summary}}
+// {{summary}}
+{{/summary}}
+typedef struct {{snake}} {
+{{#fields}}
+    {{type}} {{name}};
+{{/fields}}
+} {{snake}}_t;
+
+#endif /* {{upper}}_H */
+'''
+
+[[templates]]
+type = "enum"
+path = "include/{{id}}.h"
+content = '''
+#ifndef {{upper}}_H
+    #define {{upper}}_H
+
+{{#summary}}
+// {{summary}}
+{{/summary}}
+typedef enum {{snake}} {
+{{#values}}
+    {{upper}},
+{{/values}}
+} {{snake}}_t;
+
+#endif /* {{upper}}_H */
+'''
+
+[[templates]]
+type = "function"
+path = "include/{{id}}.h"
+content = '''
+#ifndef {{upper}}_H
+    #define {{upper}}_H
+
+{{#uses}}
+    #include "{{id}}.h"
+{{/uses}}
+
+{{#summary}}
+// {{summary}}
+{{/summary}}
+{{returns}}{{^returns}}void{{/returns}} {{snake}}({{#params}}{{type}} {{name}}{{#sep}}, {{/sep}}{{/params}}{{^has_params}}void{{/has_params}});
+
+#endif /* {{upper}}_H */
+'''
+
+[[templates]]
+type = "function"
+path = "src/{{id}}.c"
+content = '''
+#include "{{id}}.h"
+
+{{returns}}{{^returns}}void{{/returns}} {{snake}}({{#params}}{{type}} {{name}}{{#sep}}, {{/sep}}{{/params}}{{^has_params}}void{{/has_params}})
+{
+    /* Nothing */
+}
+'''

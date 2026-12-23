@@ -14,6 +14,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.3.0]
+
+### Added
+- Web editor (`xdraft web`): the same canvas, panels and shortcuts, served on the loopback behind a link that works once
+- Packs: C and Rust
+
 ## [0.2.0]
 
 ### Added

@@ -20,6 +20,7 @@ File Description:
 
 #define _Exception
 #include <utils/utils.hpp>
+#include "xdraft/core/model/outline.hpp"
 #include "xdraft/core/check/checks.hpp"
 #include "xdraft/ui/shared/Board.hpp"
 #include "xdraft/core/view/view.hpp"
@@ -121,6 +122,17 @@ void xdraft::ui::Board::reject(std::string_view id)
 {
     xdraft::model::reject_proposal(this->_workspace.folder(), id);
     this->reload_();
+}
+
+std::string xdraft::ui::Board::describe(const xdraft::model::Proposal& proposal)
+{
+    if (this->_map) return "Show the design to see what it changes";
+
+    try {
+        return xdraft::model::changes_text(this->preview(proposal.ops)) + "\n" + proposal.ops.dump(2);
+    } catch (const utils::exception::IException& e) {
+        return "It no longer applies: " + std::string(e.info()) + "\n" + proposal.ops.dump(2);
+    }
 }
 
 xdraft::view::View xdraft::ui::Board::view(void) const

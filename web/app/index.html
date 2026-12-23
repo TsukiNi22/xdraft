@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="">
+    <title>xdraft</title>
+    <link rel="stylesheet" href="/x/x.css">
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+    <div class="app">
+        <header class="topbar">
+            <button type="button" class="btn ghost menu-toggle" aria-controls="side">Modules</button>
+            <span class="brand">XDRAFT</span>
+            <span id="project" class="muted"></span>
+            <span class="spacer"></span>
+            <div id="actions" class="row"></div>
+            <div id="views"></div>
+            <div id="theme"></div>
+        </header>
+        <aside class="sidebar" id="side">
+            <div class="search">
+                <input class="input" type="search" data-search placeholder="Search: id, summary, member" aria-label="Search">
+            </div>
+            <nav id="tree" aria-label="Modules and elements"></nav>
+        </aside>
+        <main class="main">
+            <div id="canvas"></div>
+            <section id="panel"></section>
+        </main>
+    </div>
+    <script src="/x/x.js"></script>
+    <script src="/api.js"></script>
+    <script src="/canvas.js"></script>
+    <script src="/panels.js"></script>
+    <script src="/actions.js"></script>
+    <script src="/app.js"></script>
+</body>
+</html>

@@ -7,7 +7,7 @@ xdraft/
 ├── include/xdraft/ · src/xdraft/ · tests/
 │   ├── core/                 no interface
 │   │   ├── model/            elements, links, store, operations, history, diff
-│   │   ├── view/             boxes and links drawn by both node editors
+│   │   ├── view/             boxes, links and the tree of both node editors
 │   │   ├── check/            engine; rules per language
 │   │   ├── pack/             node pack loader, import, export
 │   │   ├── scan/             parser interface: tree-sitter, libclang
@@ -16,8 +16,9 @@ xdraft/
 │   └── ui/
 │       ├── shared/           state of an open project, the same for both node editors
 │       ├── tty/              tree, checks, exports
-│       └── gui/              Qt node editor
-├── web/                      web node editor
+│       ├── gui/              Qt node editor
+│       └── web/              loopback server of the web node editor: access, state, actions
+├── web/app/                  page of the web node editor, packed into the binary
 ├── android/                  shell around the web editor
 └── packs/                    neutral/, cpp/, c/, rust/, python/, web/ (data only)
 ```

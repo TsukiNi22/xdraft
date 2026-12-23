@@ -18,12 +18,10 @@ File Description:
 ##  for me, life is all about functions...
 \**************************************************************/
 
-#define _Attribute
-#define _Exception
-#include <utils/utils.hpp>
 #include "xdraft/ui/gui/ProjectPage.hpp"
 #include "xdraft/core/model/outline.hpp"
 #include "xdraft/core/model/ids.hpp"
+#include "xdraft/core/view/tree.hpp"
 #include <QTreeWidgetItemIterator>
 #include <x/ui/theme/Theme.hpp>
 #include <QApplication>
@@ -209,33 +207,19 @@ void xdraft::gui::ProjectPage::restyle(void)
 
 void xdraft::gui::ProjectPage::fillTree_(void)
 {
-    std::vector<std::string> ids;
     std::map<std::string, QTreeWidgetItem*, std::less<>> items;
-
-    for (const auto &[id, element]: this->_board.elements())
-        ids.push_back(id);
-    std::ranges::sort(ids, xdraft::model::id_before);
 
     this->_filling = true;
     this->_tree->clear();
-    for (const std::string& id: ids) {
-        // The modules of the id that are not declared get a line too
-        for (std::size_t end = id.find('/'); ; end = id.find('/', end + 1)) {
-            const std::string part = id.substr(0, end);
-            if (!items.contains(part)) {
-                const std::string module = xdraft::model::module_of(part);
-                QTreeWidgetItem* item = module.empty() ? new QTreeWidgetItem(this->_tree) : new QTreeWidgetItem(items.at(module));
-                const auto element = this->_board.elements().find(part);
-                const std::string kind = element == this->_board.elements().end() ? std::string(xdraft::model::MODULE_KIND) : element->second.kind;
-                item->setText(0, QString::fromStdString(xdraft::model::name_of(part)));
-                item->setText(1, QString::fromStdString(kind));
-                item->setData(0, Qt::UserRole, QString::fromStdString(part));
-                item->setExpanded(true);
-                items.emplace(part, item);
-                if (part == this->_selected) this->_tree->setCurrentItem(item);
-            }
-            if (end == std::string::npos) break;
-        }
+    for (const xdraft::view::TreeLine& line: xdraft::view::tree_lines(this->_board.elements())) {
+        const std::string module = xdraft::model::module_of(line.id); // already listed: parents come first
+        QTreeWidgetItem* item = module.empty() ? new QTreeWidgetItem(this->_tree) : new QTreeWidgetItem(items.at(module));
+        item->setText(0, QString::fromStdString(line.name));
+        item->setText(1, QString::fromStdString(line.kind));
+        item->setData(0, Qt::UserRole, QString::fromStdString(line.id));
+        item->setExpanded(true);
+        items.emplace(line.id, item);
+        if (line.id == this->_selected) this->_tree->setCurrentItem(item);
     }
     this->_filling = false;
     this->filterTree_();
@@ -325,17 +309,8 @@ void xdraft::gui::ProjectPage::previewProposal_(void)
 {
     const std::string id = this->chosenProposal_();
     const auto it = std::ranges::find(this->_board.proposals(), id, &xdraft::model::Proposal::id);
-    std::string text;
+    std::string text = "No proposal waiting";
 
-    if (it == this->_board.proposals().end()) text = "No proposal waiting";
-    else if (this->_board.map()) text = "Show the design to see what it changes";
-    else {
-        try {
-            text = xdraft::model::changes_text(this->_board.preview(it->ops));
-            text += "\n" + it->ops.dump(2);
-        } catch (const utils::exception::IException& e) {
-            text = "It no longer applies: " + std::string(e.info()) + "\n" + it->ops.dump(2);
-        }
-    }
+    if (it != this->_board.proposals().end()) text = this->_board.describe(*it);
     this->_changes->setPlainText(QString::fromStdString(text));
 }

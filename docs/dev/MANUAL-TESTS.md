@@ -16,6 +16,14 @@ What the unit tests cannot cover. Run on a scratch project.
 5. Accept one proposal and reject another from the window.
 6. The shortcuts listed by the help dialog all work.
 
+## Web editor
+1. `xdraft web`: the printed link opens the editor; the same link a second time is refused.
+2. Drag an element and a module, reload the page: the positions are kept.
+3. Every dialog and every shortcut of the help list works; `Ctrl+Z` in a field undoes the field only.
+4. Edit from a terminal while the page is open: the canvas follows without losing the selection.
+5. Light and dark: both readable, the choice is kept after a restart.
+6. Stop `xdraft web` with `Ctrl+C`: the page says the editor stopped.
+
 ## MCP
 1. Register `xdraft mcp` in an AI client, started in a project folder.
 2. Ask it to design two classes that inherit from each other: the check reports the cycle.

@@ -37,6 +37,7 @@ static const char* const DESCRIPTION =
     "Architecture designer: a model of your project in text files, checked, edited here, in a window or by an AI.\n"
     "Commands:\n"
     "  xdraft                              the editor (window, or terminal with --tty / without display)\n"
+    "  xdraft web                          the editor in a browser, on this computer only (--port)\n"
     "  xdraft new [folder]                 create <name>.xdraft (--name, --packs a,b)\n"
     "  xdraft tree [module]                modules and elements (--depth, --map)\n"
     "  xdraft show <id>                    one element\n"

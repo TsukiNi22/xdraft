@@ -68,6 +68,7 @@ class Board {
         void reject(std::string_view id);
         /* getter */
         _nodiscard xdraft::view::View view(void) const;
+        _nodiscard std::string describe(const xdraft::model::Proposal& proposal); // what accepting it would change
         // ------------ Function ---------- //
         /* getter */
         _nodiscard inline const xdraft::model::Elements& elements(void) const               {return this->_map ? this->_workspace.project().map : this->_workspace.project().design;}; // of the view shown

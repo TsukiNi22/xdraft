@@ -1,0 +1,208 @@
+/**************************************************************\
+
+ ██╗  ██╗ █████╗ ██████╗ ████████╗ █████╗ ███╗   ██╗██╗ █████╗
+ ╚██╗██╔╝██╔══██╗██╔══██╗╚══██╔══╝██╔══██╗████╗  ██║██║██╔══██╗
+  ╚███╔╝ ███████║██████╔╝   ██║   ███████║██╔██╗ ██║██║███████║
+  ██╔██╗ ██╔══██║██╔══██╗   ██║   ██╔══██║██║╚██╗██║██║██╔══██║
+ ██╔╝ ██╗██║  ██║██║  ██║   ██║   ██║  ██║██║ ╚████║██║██║  ██║
+ ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝╚═╝  ╚═╝
+
+Edition:
+##  @date 23/12/2026 by @author TsukiNi
+
+File Name:
+##  @file WebService.cpp
+
+File Description:
+##  You know, I don t think there are good or bad descriptions,
+##  for me, life is all about functions...
+\**************************************************************/
+
+#define _Exception
+#include <utils/utils.hpp>
+#include "xdraft/core/model/declaration.hpp"
+#include "xdraft/core/model/outline.hpp"
+#include "xdraft/ui/web/WebService.hpp"
+#include "xdraft/core/model/codec.hpp"
+#include "xdraft/core/view/tree.hpp"
+#include "xdraft/core/view/view.hpp"
+#include "xdraft/ui/actions.hpp"
+#include <iostream>
+#include <utility>
+#include <string>
+
+static constexpr std::string_view AUTHOR = "web";
+
+static std::string text(const xdraft::model::Value& request, const char* key)
+{
+    return xdraft::model::text_of(request, key, "request");
+}
+
+static const xdraft::model::Value& value_at(const xdraft::model::Value& request, const char* key)
+{
+    const auto it = request.find(key);
+
+    if (it == request.end())
+        throw utils::exception::ErrorException(utils::exception::InternalCode::InvalidArgument,
+            std::string("the request has no '") + key + "'");
+    return *it;
+}
+
+xdraft::web::WebService::WebService(const std::filesystem::path& folder, const std::filesystem::path& trustFile,
+    const std::filesystem::path& settingsFile, const std::filesystem::path& runtime)
+: _board{folder, trustFile, std::string(AUTHOR), runtime}, _settings{settingsFile}
+{
+    try {
+        (void)this->_settings.load();
+    } catch (const utils::exception::IException& e) {
+        std::cerr << e.formated() << std::endl; // the file is kept as it is: nothing is saved over it
+    }
+}
+
+xdraft::model::Value xdraft::web::WebService::findings_(void) const
+{
+    xdraft::model::Value list = xdraft::model::Value::array();
+
+    for (const xdraft::check::Finding& finding: this->_board.findings())
+        list.push_back({{"severity", finding.severity}, {"code", finding.code}, {"element", finding.element}, {"message", finding.message}});
+    for (const std::string& problem: this->_board.packs().problems())
+        list.push_back({{"severity", "warning"}, {"code", ""}, {"element", ""}, {"message", problem}});
+    return list;
+}
+
+xdraft::model::Value xdraft::web::WebService::proposals_(void)
+{
+    xdraft::model::Value list = xdraft::model::Value::array();
+
+    for (const xdraft::model::Proposal& proposal: this->_board.proposals())
+        list.push_back({{"id", proposal.id}, {"author", proposal.author}, {"created", proposal.created},
+            {"summary", proposal.summary}, {"changes", this->_board.describe(proposal)}});
+    return list;
+}
+
+xdraft::model::Value xdraft::web::WebService::types_(void) const
+{
+    xdraft::model::Value nodes = xdraft::model::Value::array();
+    xdraft::model::Value links = xdraft::model::Value::array();
+
+    for (const xdraft::pack::NodeType* type: this->_board.packs().types())
+        nodes.push_back({{"name", type->name}, {"title", type->title.empty() ? type->name : type->title}});
+    for (const xdraft::pack::LinkType* link: this->_board.packs().links())
+        links.push_back({{"name", link->name}, {"title", link->title.empty() ? link->name : link->title}});
+    return {{"nodes", std::move(nodes)}, {"links", std::move(links)}};
+}
+
+xdraft::model::Value xdraft::web::WebService::setup(void) const
+{
+    xdraft::model::Value actions = xdraft::model::Value::array();
+
+    for (const std::string_view id: xdraft::ui::action_ids())
+        actions.push_back({{"id", id}, {"label", xdraft::ui::label_of(id)}, {"keys", xdraft::ui::keys_of(id, xdraft::ui::Front::Web)}});
+    return {{"actions", std::move(actions)}, {"theme", this->_settings.get("theme", "system")}};
+}
+
+xdraft::model::Value xdraft::web::WebService::state(const std::uint64_t since)
+{
+    if (this->_board.refresh()) ++this->_revision;
+    if (since == this->_revision) return {{"revision", this->_revision}};
+
+    xdraft::model::Value tree = xdraft::model::Value::array();
+
+    for (const xdraft::view::TreeLine& line: xdraft::view::tree_lines(this->_board.elements()))
+        tree.push_back({{"id", line.id}, {"name", line.name}, {"kind", line.kind}, {"depth", line.depth}});
+    return {
+        {"revision", this->_revision},
+        {"name", this->_board.project().config.name},
+        {"map", this->_board.map()},
+        {"canUndo", this->_board.canUndo()},
+        {"canRedo", this->_board.canRedo()},
+        {"tree", std::move(tree)},
+        {"view", xdraft::view::to_value(this->_board.view())},
+        {"findings", this->findings_()},
+        {"proposals", this->proposals_()},
+        {"types", this->types_()},
+    };
+}
+
+// What the panel of an element and the dialogs on it need
+xdraft::model::Value xdraft::web::WebService::element_(const std::string& id) const
+{
+    const auto it = this->_board.elements().find(id);
+
+    if (it == this->_board.elements().end())
+        throw utils::exception::ErrorException(utils::exception::InternalCode::UnknownId, "no element " + id);
+
+    xdraft::model::Value members = xdraft::model::Value::array();
+    xdraft::model::Value links = xdraft::model::Value::array();
+
+    for (const xdraft::model::Member& member: it->second.members) {
+        xdraft::model::Value params = xdraft::model::Value::array();
+        for (const xdraft::model::Param& param: member.params)
+            params.push_back(param.type);
+        members.push_back({{"text", xdraft::model::member_text(member)}, {"name", member.name}, {"params", std::move(params)}});
+    }
+    for (const xdraft::model::Link& link: it->second.links)
+        links.push_back(xdraft::model::to_value(link));
+    return {{"details", xdraft::model::element_text(this->_board.elements(), id)}, {"summary", it->second.summary},
+        {"members", std::move(members)}, {"links", std::move(links)}};
+}
+
+xdraft::model::Value xdraft::web::WebService::search_(const std::string& wanted) const
+{
+    xdraft::model::Value ids = xdraft::model::Value::array();
+
+    for (const auto &[id, element]: this->_board.elements())
+        if (xdraft::model::matches_text(element, wanted)) ids.push_back(id);
+    return {{"ids", std::move(ids)}};
+}
+
+xdraft::model::Value xdraft::web::WebService::history_(const bool redo)
+{
+    const bool done = redo ? this->_board.redo() : this->_board.undo();
+
+    ++this->_revision;
+    return {{"done", done}};
+}
+
+xdraft::model::Value xdraft::web::WebService::edit_(const xdraft::model::Value& ops)
+{
+    const std::size_t count = this->_board.edit(ops).size();
+
+    ++this->_revision;
+    return {{"changed", count != 0}};
+}
+
+xdraft::model::Value xdraft::web::WebService::theme_(const std::string& mode)
+{
+    if (mode != "light" && mode != "dark" && mode != "system")
+        throw utils::exception::ErrorException(utils::exception::InternalCode::InvalidArgument, "theme: light, dark or system");
+    this->_settings.set("theme", mode);
+    this->_settings.save();
+    return xdraft::model::Value::object();
+}
+
+xdraft::model::Value xdraft::web::WebService::act(const xdraft::model::Value& request)
+{
+    const std::string action = text(request, "action");
+
+    if (action == "element") return this->element_(text(request, "id"));
+    if (action == "search") return this->search_(text(request, "text"));
+    if (action == "edit") return this->edit_(value_at(request, "ops"));
+    if (action == "undo" || action == "redo") return this->history_(action == "redo");
+    if (action == "preview")
+        return {{"text", xdraft::model::changes_text(this->_board.preview(value_at(request, "ops")))}};
+    if (action == "member") {
+        const xdraft::model::Member member = xdraft::model::parse_member(text(request, "declaration"));
+        return this->edit_({{"op", "member_put"}, {"id", text(request, "id")}, {"member", xdraft::model::to_value(member)}});
+    }
+    if (action == "theme") return this->theme_(text(request, "mode"));
+
+    // What follows changes what is shown
+    if (action == "move") this->_board.move(text(request, "id"), value_at(request, "dx").get<double>(), value_at(request, "dy").get<double>());
+    else if (action == "map") this->_board.setMap(value_at(request, "map").get<bool>());
+    else if (action == "accept") (void)this->_board.accept(text(request, "id"));
+    else if (action == "reject") this->_board.reject(text(request, "id"));
+    else throw utils::exception::ErrorException(utils::exception::InternalCode::InvalidArgument, "unknown action: " + action);
+    ++this->_revision;
+    return xdraft::model::Value::object();
+}

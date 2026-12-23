@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.20)
 set(TARGET xdraft)
 set(CMAKE_CXX_COMPILER clang++)
-project(${TARGET} VERSION 0.2.0 LANGUAGES CXX)
+project(${TARGET} VERSION 0.3.0 LANGUAGES CXX)
 
 # =========================
 # Options
@@ -26,7 +26,7 @@ endif()
 # Requirement
 # =========================
 find_package(utils 5.0.0 CONFIG REQUIRED) # Check utils dependencies existance
-find_package(libx 0.6 CONFIG REQUIRED COMPONENTS app design security net mcp term) # xsuite library
+find_package(libx 0.6 CONFIG REQUIRED COMPONENTS app design security net web mcp term) # xsuite library
 if(XDRAFT_GUI)
     find_package(libx 0.6 CONFIG QUIET OPTIONAL_COMPONENTS ui) # Qt6 widgets of the node editor
     if(NOT TARGET x::ui)
@@ -72,6 +72,7 @@ set(SRC_CORE
     src/xdraft/core/model/Workspace.cpp
 
     # View
+    src/xdraft/core/view/tree.cpp
     src/xdraft/core/view/view.cpp
 
     # Packs
@@ -95,6 +96,7 @@ set(SRC_FRONT
     # Shared by the front ends
     src/xdraft/ui/actions.cpp
     src/xdraft/ui/shared/Board.cpp
+    src/xdraft/ui/shared/serve.cpp
 
     # Command line
     src/xdraft/ui/cli/Arguments.cpp
@@ -110,6 +112,11 @@ set(SRC_FRONT
     src/xdraft/ui/tty/edits.cpp
     src/xdraft/ui/tty/run.cpp
     src/xdraft/ui/tty/Screen.cpp
+
+    # Web editor
+    src/xdraft/ui/web/api.cpp
+    src/xdraft/ui/web/run.cpp
+    src/xdraft/ui/web/WebService.cpp
 )
 
 set(SRC_GUI
@@ -162,8 +169,10 @@ target_link_libraries(${TARGET}_front PUBLIC
     ${TARGET}_core
     x::design
     x::net
+    x::web
     x::term
 )
+x_web_pack(${TARGET}_front FOLDER web/app NAME app_pack NAMESPACE xdraft::web) # the page, inside the binary
 target_link_libraries(${TARGET} PRIVATE ${TARGET}_front)
 if(TARGET ${TARGET}_gui)
     target_link_libraries(${TARGET}_gui PUBLIC

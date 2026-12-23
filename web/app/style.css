@@ -1,0 +1,50 @@
+/* xdraft web: the canvas and its panels, on top of /x/x.css */
+.main { display: flex; padding: 0; overflow: hidden; }
+.search { padding: 0 var(--gap-s) var(--gap-s); }
+.search .input { width: 100%; }
+#tree button.module { color: var(--text); font-weight: 700; }
+
+#canvas { flex: 1; min-width: 0; overflow: auto; position: relative; touch-action: pan-x pan-y; }
+#canvas svg { display: block; user-select: none; }
+#canvas .empty { padding: var(--pad); }
+
+#panel { width: 340px; flex: none; display: flex; flex-direction: column; gap: var(--gap-s); padding: var(--pad); overflow: auto; background: var(--surface); border-left: 1px solid var(--border); }
+#panel pre { margin: 0; padding: var(--gap-s); background: var(--code-bg); border-radius: var(--radius); font-family: var(--mono); font-size: var(--fs-s); white-space: pre-wrap; overflow-wrap: anywhere; }
+#panel .proposal { text-align: left; justify-content: flex-start; }
+#panel .proposal[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
+#panel td button { background: none; border: 0; padding: 0; color: var(--text); text-align: left; cursor: pointer; text-decoration: underline; }
+
+/* The drawing: the same as the window */
+.frame > .shape, .box > .shape { stroke: var(--border); stroke-width: 1; }
+.frame > .shape { fill: var(--sidebar); }
+.frame.odd > .shape { fill: var(--bg); }
+.box > .shape { fill: var(--surface); }
+.sev-warning > .shape { stroke: var(--warn); stroke-width: 1.5; }
+.sev-error > .shape { stroke: var(--danger); stroke-width: 1.5; }
+.frame.selected > .shape, .box.selected > .shape { stroke: var(--accent); stroke-width: 2; }
+.frame, .box { cursor: grab; }
+.faded { opacity: 0.3; }
+.tone { fill: var(--muted); }
+.tone-accent { fill: var(--accent); }
+.tone-ok { fill: var(--ok); }
+.tone-warn { fill: var(--warn); }
+.tone-normal { fill: var(--text); }
+.separator { stroke: var(--line); }
+svg text { fill: var(--text); font-family: var(--font); font-size: 12px; }
+svg text.title { font-weight: 700; }
+svg text.muted { fill: var(--muted); }
+svg text.member { font-family: var(--mono); font-size: 11px; }
+svg text.error { fill: var(--danger); }
+svg text.warning { fill: var(--warn); }
+.edge line { stroke: var(--muted); stroke-width: 1.4; }
+.edge polygon { stroke: var(--muted); stroke-width: 1.4; fill: var(--muted); }
+.edge.dashed > line.link { stroke-dasharray: 6 4; }
+.edge.cycle line { stroke: var(--danger); stroke-width: 2; }
+.edge.cycle polygon { stroke: var(--danger); fill: var(--danger); }
+.edge polygon.hollow { fill: var(--surface); }
+.edge rect { fill: var(--bg); }
+
+@media (max-width: 800px) {
+    .main { flex-direction: column; }
+    #panel { width: auto; max-height: 45%; border-left: 0; border-top: 1px solid var(--border); }
+}

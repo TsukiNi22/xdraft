@@ -24,6 +24,7 @@ File Description:
 #include "xdraft/core/check/trust.hpp"
 #include "xdraft/ui/cli/commands.hpp"
 #include "xdraft/ui/tty/run.hpp"
+#include "xdraft/ui/web/run.hpp"
 #ifdef XDRAFT_GUI
     #include "xdraft/ui/gui/run.hpp"
 #endif
@@ -75,19 +76,22 @@ void xdraft::App::openEditor_(void)
         : command == "web" ? x::app::Interface::Web
         : command == "tty" ? x::app::Interface::Tty : this->_arguments.common.interface;
 
-    if (asked == x::app::Interface::Web)
-        throw utils::exception::ErrorException(utils::exception::InternalCode::InvalidAction, "this build has no web editor");
-        #ifdef XDRAFT_GUI
-            if (asked == x::app::Interface::Gui && !has_display())
-                throw utils::exception::ErrorException(utils::exception::InternalCode::InvalidAction, "no display to open a window on");
-            if (asked == x::app::Interface::Gui || (asked == x::app::Interface::Auto && has_display())) {
-                this->_code = xdraft::gui::run_editor(window_project(session), session.trustFile);
-                return;
-            }
-        #else
-            if (asked == x::app::Interface::Gui)
-                throw utils::exception::ErrorException(utils::exception::InternalCode::InvalidAction, "this build has no Qt editor");
-        #endif
+    if (asked == x::app::Interface::Web) {
+        this->_code = xdraft::web::run_editor(xdraft::cli::project_folder(session), session.trustFile,
+            this->_arguments.port, std::cout);
+        return;
+    }
+    #ifdef XDRAFT_GUI
+        if (asked == x::app::Interface::Gui && !has_display())
+            throw utils::exception::ErrorException(utils::exception::InternalCode::InvalidAction, "no display to open a window on");
+        if (asked == x::app::Interface::Gui || (asked == x::app::Interface::Auto && has_display())) {
+            this->_code = xdraft::gui::run_editor(window_project(session), session.trustFile);
+            return;
+        }
+    #else
+        if (asked == x::app::Interface::Gui)
+            throw utils::exception::ErrorException(utils::exception::InternalCode::InvalidAction, "this build has no Qt editor");
+    #endif
     this->_code = xdraft::tty::run_editor(xdraft::cli::project_folder(session), session.trustFile);
 }
 

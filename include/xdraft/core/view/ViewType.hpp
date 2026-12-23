@@ -92,6 +92,14 @@ struct View {
     xdraft::view::Rect bounds; // of everything
 };
 
+// One line of the tree of the modules
+struct TreeLine {
+    std::string id;
+    std::string name; // last segment of the id
+    std::string kind;
+    std::size_t depth = 0; // 0 = at the root
+};
+
 } // namespace end
 
 #endif /* VIEWTYPE_H */
