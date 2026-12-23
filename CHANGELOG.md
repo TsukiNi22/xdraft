@@ -19,7 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - Skeleton files of the design (`xdraft generate`, `Ctrl+Shift+G`): templates of the packs, never over a file
 - Exports of the design or the map (`xdraft export`, `Ctrl+Shift+E`): JSON, XML, Mermaid, DOT, SVG, PNG, pseudocode tree, to a file or to a GitHub repository through `gh`
-- `xdraft web --lan`: the editor for the phones of the network and tailnet, over TLS with a pairing code
+- `xdraft web --lan`: the editor for the phones of the network and tailnet, over TLS with a pairing code, also held by its QR code and `xdraft://` link
 - Android application around the web editor, with touch editing of the canvas
 - Windows: resource and manifest (UTF-8, long paths)
 - Packaging: RPM, DEB, Arch and Windows archive, `setup.sh`, bash / zsh / fish completions, desktop entry, third-party notices
@@ -32,7 +32,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - The sources of tree-sitter are found by CMake once downloaded
-- `web --lan` pairing: the code is valid 10 minutes for one phone, five wrong tries ban the address for 10 minutes, the code is typed on a pairing page (no longer in a URL or the app link), a client not paired reads that page only
+- `web --lan` pairing: the code is valid 10 minutes for one phone, five wrong tries ban the address for 10 minutes, the code is typed on a pairing page or comes with the app link and its QR code (never in an `https://` URL), a client not paired reads that page only
 
 ## [1.0.0]
 

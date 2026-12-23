@@ -24,6 +24,7 @@ File Description:
 #include <utils/utils.hpp>
 #include "xdraft/ui/web/Lan.hpp"
 #include <x/net/socket/interfaces.hpp>
+#include <x/security/pairing/code.hpp>
 #include <x/security/pairing/Qr.hpp>
 
 std::vector<std::string> xdraft::web::lan_addresses(void)
@@ -59,22 +60,24 @@ void xdraft::web::Lan::announce(x::net::Access& access, const std::uint16_t port
 
         access.allow(host, "https://" + host);
     }
-    const std::string fingerprint = x::security::fingerprint_text(this->_certificate.fingerprint());
-    // No code in the link: it is typed on the pairing page
-    const std::string link = "xdraft://" + this->_addresses.front() + ":" + std::to_string(this->_port) + "?fp=" + fingerprint;
-    const std::optional<x::security::Qr> qr = x::security::Qr::encode(link);
 
     this->_output << "open to the network over TLS, certificate "
         << x::security::fingerprint_short(this->_certificate.fingerprint()) << std::endl;
     for (const std::string& address: this->_addresses)
         this->_output << "  https://" << address << ":" << this->_port << std::endl;
-    if (qr) this->_output << qr->terminal() << std::endl;
-    this->_output << "  app link: " << link << std::endl;
     this->show_();
 }
 
 void xdraft::web::Lan::show_(void)
 {
+    // The only URL with the code: the one of the application, like the other apps of xsuite
+    const std::string link = "xdraft://" + this->_addresses.front() + ":" + std::to_string(this->_port)
+        + "?fp=" + x::security::fingerprint_text(this->_certificate.fingerprint())
+        + "&code=" + x::security::normalize_code(this->_code.display());
+    const std::optional<x::security::Qr> qr = x::security::Qr::encode(link);
+
+    if (qr) this->_output << qr->terminal() << std::endl;
+    this->_output << "  app link: " << link << std::endl;
     this->_output << "  pairing code: " << this->_code.display() << " (one phone, " << XDRAFT_PAIRING_LIFE / 60
         << " minutes)" << std::endl;
 }

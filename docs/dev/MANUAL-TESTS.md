@@ -44,8 +44,9 @@ What the unit tests cannot cover. Run on a scratch project.
 ## Phone and Android
 1. `xdraft web --lan`: a phone of the network opens the address, accepts the certificate, types the code on the pairing page, gets the editor.
 2. A wrong code five times: the code changes and the phone is refused for 10 minutes. A used code is refused. After 10 minutes a new code is shown.
-3. Build the application (`build_apk.sh android/app.conf` of the libx shell), scan the QR code, type the code.
-4. In the application: drag boxes, pan, pinch to zoom; an export shows its text and `Copy` copies it.
+3. Build the application (`build_apk.sh android/app.conf` of the libx shell), scan the QR code: it pairs with nothing typed.
+4. After that pairing, a new QR code, link and code are on the terminal; on a second phone the old QR code leads to the pairing page, where typing the new code works.
+5. In the application: drag boxes, pan, pinch to zoom; an export shows its text and `Copy` copies it.
 
 ## Windows
 1. Build with the MinGW toolchain and run: a project in a folder with accents and a long path opens and saves.

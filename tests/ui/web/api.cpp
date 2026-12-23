@@ -20,6 +20,7 @@ File Description:
 
 #include "xdraft/ui/web/api.hpp"
 #include "support/Project.hpp"
+#include <x/security/pairing/code.hpp>
 #include <x/net/socket/IpAddress.hpp>
 #include <sstream>
 #include <string>
@@ -55,6 +56,15 @@ static std::string header_of(const x::net::Response& response, const std::string
     for (const auto &[header, value]: response.headers)
         if (header == name) return value;
     return "";
+}
+
+// The last app link told on the terminal
+static std::string link_of(const std::string& told)
+{
+    const std::size_t start = told.rfind("xdraft://");
+
+    if (start == std::string::npos) return "";
+    return told.substr(start, told.find('\n', start) - start);
 }
 
 // A server open to the network, without network nor certificate: open() is not called
@@ -222,17 +232,40 @@ TEST_F(WebLan, KeepsTheLinkOfTheStartForThisComputer)
     EXPECT_EQ(xdraft::web::page_answer(this->_access, assets, local, true).status, 303);
 }
 
-TEST_F(WebLan, NeverPutsTheCodeInTheLink)
+TEST_F(WebLan, PutsTheCodeInTheAppLinkOnly)
 {
     (void)this->_lan.open(); // the certificate, made in the sandbox
     this->_lan.announce(this->_access, XDRAFT_LAN_PORT);
 
     const std::string told = this->_output.str();
-    const std::size_t start = told.find("xdraft://");
-
-    ASSERT_NE(start, std::string::npos);
-    const std::string link = told.substr(start, told.find('\n', start) - start);
+    const std::string code = x::security::normalize_code(this->_lan.code());
+    const std::string link = link_of(told);
 
     EXPECT_NE(link.find("?fp="), std::string::npos);
-    EXPECT_EQ(link.find("code"), std::string::npos);
+    EXPECT_TRUE(link.ends_with("&code=" + code)) << link;
+    for (std::size_t start = told.find("https://"); start != std::string::npos; start = told.find("https://", start + 1))
+        EXPECT_EQ(told.substr(start, told.find('\n', start) - start).find(code), std::string::npos);
+}
+
+TEST_F(WebLan, RefreshesTheAppLinkWithEveryNewCode)
+{
+    (void)this->_lan.open();
+    this->_lan.announce(this->_access, XDRAFT_LAN_PORT);
+
+    const std::string first = link_of(this->_output.str());
+
+    EXPECT_EQ(this->pair(first.substr(first.rfind('=') + 1)), 200); // the code of the link, as the application sends it
+
+    const std::string second = link_of(this->_output.str());
+
+    EXPECT_NE(second, first);
+    EXPECT_TRUE(second.ends_with("&code=" + x::security::normalize_code(this->_lan.code()))) << second;
+
+    this->_now += std::chrono::seconds(XDRAFT_PAIRING_LIFE + 1);
+    this->_lan.refresh();
+
+    const std::string third = link_of(this->_output.str());
+
+    EXPECT_NE(third, second);
+    EXPECT_TRUE(third.ends_with("&code=" + x::security::normalize_code(this->_lan.code()))) << third;
 }

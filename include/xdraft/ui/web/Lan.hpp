@@ -77,7 +77,7 @@ class Lan {
         std::mutex _lock;
 
         // ---------- Pre-Function -------- //
-        void show_(void); // the code, on the terminal only
+        void show_(void); // QR code and app link holding the code, and the code: on the terminal only
 
     public:
         // ---------- Pre-Function -------- //
