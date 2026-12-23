@@ -18,5 +18,15 @@
     }
 
     x.i18n.set("en");
-    x.$("#pair").replaceChildren(x.pairEntry(pair));
+    const form = x.pairEntry(pair);
+
+    // The Android application gives the code of a link to the loaded page, never in a URL: sent as if typed
+    function paired(code) {
+        form.querySelector("input").value = code;
+        form.requestSubmit();
+    }
+
+    x.$("#pair").replaceChildren(form);
+    if (window.xPairingCode) paired(window.xPairingCode);
+    else window.addEventListener("x-pairing-code", (event) => paired(event.detail), { once: true });
 })(window.x);
