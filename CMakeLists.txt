@@ -1,0 +1,186 @@
+cmake_minimum_required(VERSION 3.20)
+set(TARGET xdraft)
+set(CMAKE_CXX_COMPILER clang++)
+project(${TARGET} VERSION 0.1.0 LANGUAGES CXX)
+
+# =========================
+# Options
+# =========================
+option(XDRAFT_STABLE_RELEASE "Channel as stable release" OFF)
+option(BUILD_TESTS "Build unit tests" OFF)
+
+# =========================
+# Compilateur & Standard
+# =========================
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR}) # TARGET destination
+if(WIN32)
+    add_compile_definitions(WIN32_LEAN_AND_MEAN NOMINMAX)
+endif()
+
+# =========================
+# Requirement
+# =========================
+find_package(utils 5.0.0 CONFIG REQUIRED) # Check utils dependencies existance
+find_package(libx 0.6 CONFIG REQUIRED COMPONENTS app design security net mcp term) # xsuite library
+
+# ccache
+find_program(CCACHE_PROGRAM ccache)
+if (CCACHE_PROGRAM)
+    set(CMAKE_CXX_COMPILER_LAUNCHER ${CCACHE_PROGRAM})
+endif()
+
+# =========================
+# Warnings
+# =========================
+add_compile_options(
+    -W
+    -Wall
+    -Wextra
+    -Wpedantic
+    -Wunused-parameter
+    -Wshadow
+    -Wuninitialized
+)
+
+# =========================
+# Sources
+# =========================
+set(SRC_CORE
+    # Model
+    src/xdraft/core/model/codec.cpp
+    src/xdraft/core/model/declaration.cpp
+    src/xdraft/core/model/diff.cpp
+    src/xdraft/core/model/ids.cpp
+    src/xdraft/core/model/layout.cpp
+    src/xdraft/core/model/operations.cpp
+    src/xdraft/core/model/outline.cpp
+    src/xdraft/core/model/proposals.cpp
+    src/xdraft/core/model/stamp.cpp
+    src/xdraft/core/model/store.cpp
+    src/xdraft/core/model/versions.cpp
+    src/xdraft/core/model/Workspace.cpp
+
+    # Packs
+    src/xdraft/core/pack/PackSet.cpp
+
+    # Checks
+    src/xdraft/core/check/checks.cpp
+    src/xdraft/core/check/Context.cpp
+    src/xdraft/core/check/graph.cpp
+    src/xdraft/core/check/rules.cpp
+    src/xdraft/core/check/scripts.cpp
+    src/xdraft/core/check/semantics.cpp
+    src/xdraft/core/check/structure.cpp
+    src/xdraft/core/check/trust.cpp
+
+    # MCP
+    src/xdraft/core/mcp/McpService.cpp
+)
+
+set(SRC_FRONT
+    # Shared by the front ends
+    src/xdraft/ui/actions.cpp
+
+    # Command line
+    src/xdraft/ui/cli/Arguments.cpp
+    src/xdraft/ui/cli/check_commands.cpp
+    src/xdraft/ui/cli/commands.cpp
+    src/xdraft/ui/cli/mcp_command.cpp
+    src/xdraft/ui/cli/model_commands.cpp
+    src/xdraft/ui/cli/pack_commands.cpp
+    src/xdraft/ui/cli/record_commands.cpp
+
+    # Terminal editor
+    src/xdraft/ui/tty/draw.cpp
+    src/xdraft/ui/tty/edits.cpp
+    src/xdraft/ui/tty/run.cpp
+    src/xdraft/ui/tty/Screen.cpp
+)
+
+set(SRC
+    # Entry
+    src/xdraft/main.cpp
+    src/xdraft/App.cpp
+)
+
+add_library(${TARGET}_core STATIC ${SRC_CORE})
+add_library(${TARGET}_front STATIC ${SRC_FRONT})
+add_executable(${TARGET} ${SRC})
+
+# =========================
+# Special Targets
+# =========================
+if(BUILD_TESTS)
+    enable_testing()
+    add_subdirectory(tests)
+endif()
+
+# =========================
+# Dependencies
+# =========================
+target_include_directories(${TARGET}_core PUBLIC include)
+target_compile_definitions(${TARGET}_core PUBLIC
+    XDRAFT_VERSION="${PROJECT_VERSION}"
+    XDRAFT_SOURCE_PACKS="${CMAKE_SOURCE_DIR}/packs"
+)
+target_link_libraries(${TARGET}_core PUBLIC
+    utils::utils
+    x::app
+    x::security
+    x::mcp
+)
+target_link_libraries(${TARGET}_front PUBLIC
+    ${TARGET}_core
+    x::design
+    x::net
+    x::term
+)
+target_link_libraries(${TARGET} PRIVATE ${TARGET}_front)
+
+# =========================
+# Modes
+# =========================
+include(${libx_CMAKE_DIR}/XBuildTypes.cmake)
+x_build_types(${TARGET}_core)
+x_build_types(${TARGET}_front)
+x_build_types(${TARGET})
+if(WIN32)
+    target_link_options(${TARGET} PRIVATE -static-libgcc -static-libstdc++ -static)
+endif()
+
+# =========================
+# Installation
+# =========================
+include(GNUInstallDirs)
+install(TARGETS ${TARGET} DESTINATION ${CMAKE_INSTALL_BINDIR})
+install(DIRECTORY packs/ DESTINATION ${CMAKE_INSTALL_DATADIR}/${TARGET}/packs)
+install(FILES LICENSE DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/${TARGET})
+
+# =========================
+# Utils
+# =========================
+add_custom_target(get_unregistered_files
+    COMMAND bash cmake/scripts/check_files.sh unregistered ${SRC} ${SRC_CORE} ${SRC_FRONT}
+    WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+    VERBATIM
+)
+
+# =========================
+# Package Building
+# =========================
+include(${libx_CMAKE_DIR}/XPackaging.cmake)
+x_packaging_begin(
+    FILE ${TARGET}
+    URL "https://github.com/TsukiNi22/xdraft"
+    STABLE ${XDRAFT_STABLE_RELEASE}
+    RELEASE "${PACKAGE_RELEASE}"
+)
+x_package(
+    NAME ${TARGET}
+    SUMMARY "Architecture designer: model, checks, editors and MCP server"
+)
+x_packaging_end()

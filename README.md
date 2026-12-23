@@ -2,19 +2,19 @@
 
 Draws, checks and maps the architecture of a project, readable and writable by an AI.
 
-> [!NOTE]
-> Idea stage: no code yet.
-
-## Features
-Planned:
-
-- **Design:** nodes per language and technology, custom node packs
-- **Checks:** cycles, recursion, layers, interfaces, live
-- **Map:** scans a real project and shows the gap with the design
-- **MCP:** compact read and controlled write for AI agents
+## Usage
+```bash
+xdraft new shop --packs object        # create shop/shop.xdraft
+xdraft add core/Store class           # an element in the module core
+xdraft member core/Store "- count: int"
+xdraft check                          # 1 when the model has errors
+xdraft --tty                          # terminal editor
+xdraft mcp                            # MCP server for an AI agent
+```
 
 ## Documentation
 - [Idea](docs/dev/IDEA.md)
+- [Model format](docs/dev/FORMAT.md)
 - [Architecture](docs/dev/ARCHITECTURE.md)
 - [Roadmap](docs/dev/ROADMAP.md)
 

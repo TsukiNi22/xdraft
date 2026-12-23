@@ -1,0 +1,60 @@
+# Functional design, without a language
+name = "functional"
+title = "Functional"
+version = "1"
+builtins = ["void", "unit", "bool", "byte", "char", "int", "float", "double", "string", "list", "map", "set", "option", "result"]
+
+[[types]]
+name = "function"
+title = "Function"
+tone = "accent"
+members = ["param"]
+
+[[types.fields]]
+name = "returns"
+type = "string"
+title = "Returns"
+
+[[types.fields]]
+name = "pure"
+type = "bool"
+title = "Pure"
+
+[[types.fields]]
+name = "exit"
+type = "string"
+title = "Exit condition of the recursion"
+
+[[types]]
+name = "type"
+title = "Type"
+tone = "info"
+members = ["field", "case"]
+
+[[types]]
+name = "effect"
+title = "Effect"
+tone = "warn"
+members = ["method"]
+interface = true
+
+[[links]]
+name = "calls"
+title = "calls"
+category = "call"
+head = "arrow"
+
+[[links]]
+name = "composes"
+title = "composes"
+category = "dependency"
+head = "diamond"
+
+[[links]]
+name = "handles"
+title = "handles"
+from = ["function"]
+to = ["effect"]
+category = "implementation"
+line = "dashed"
+head = "triangle"

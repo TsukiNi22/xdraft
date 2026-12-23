@@ -1,0 +1,71 @@
+# Object oriented design, without a language
+name = "object"
+title = "Object oriented"
+version = "1"
+builtins = ["void", "bool", "byte", "char", "int", "float", "double", "string", "list", "map", "set", "optional"]
+
+[[types]]
+name = "class"
+title = "Class"
+tone = "accent"
+members = ["field", "method"]
+
+[[types.fields]]
+name = "final"
+type = "bool"
+title = "Final"
+
+[[types]]
+name = "interface"
+title = "Interface"
+tone = "info"
+members = ["method"]
+interface = true
+
+[[types]]
+name = "struct"
+title = "Struct"
+tone = "normal"
+members = ["field", "method"]
+
+[[types]]
+name = "enum"
+title = "Enum"
+tone = "warn"
+members = ["value"]
+
+[[links]]
+name = "inherits"
+title = "inherits"
+from = ["class", "struct", "interface"]
+to = ["class", "struct", "interface"]
+category = "inheritance"
+head = "triangle"
+
+[[links]]
+name = "implements"
+title = "implements"
+from = ["class", "struct"]
+to = ["interface"]
+category = "implementation"
+line = "dashed"
+head = "triangle"
+
+[[links]]
+name = "composes"
+title = "composes"
+category = "dependency"
+head = "diamond"
+
+[[links]]
+name = "aggregates"
+title = "aggregates"
+category = "dependency"
+line = "dashed"
+head = "diamond"
+
+[[links]]
+name = "calls"
+title = "calls"
+category = "call"
+head = "arrow"

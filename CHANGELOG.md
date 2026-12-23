@@ -14,7 +14,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-## [pre-release]
+## [0.1.0]
 
-### In Progress
-- Idea document, architecture and roadmap (`docs/dev/`), no code yet
+### Added
+- Model format in text files (`docs/dev/FORMAT.md`): design, map, layout, versions, history, proposals
+- Neutral packs: object oriented and functional
+- Checks: cycles, structure, semantics, project rules, trusted script rules
+- Command line and terminal editor, with undo and redo
+- MCP server on stdio or HTTP (loopback, token), with `none` / `read` / `propose` / `write` levels

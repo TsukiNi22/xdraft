@@ -1,0 +1,30 @@
+# What every project has: modules and plain dependencies
+name = "base"
+title = "Base"
+version = "1"
+
+[[types]]
+name = "module"
+title = "Module"
+tone = "muted"
+module = true
+
+[[links]]
+name = "depends"
+title = "depends on"
+category = "dependency"
+line = "dashed"
+head = "arrow"
+
+[[links]]
+name = "uses"
+title = "uses"
+category = "dependency"
+head = "arrow"
+
+[[links]]
+name = "see"
+title = "see also"
+category = "note"
+line = "dashed"
+head = "none"
