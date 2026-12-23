@@ -97,19 +97,7 @@ Two editors (Qt and web) were chosen. That doubles the editor work. To keep them
 of the core, one set of design tokens and shortcuts, parity checked by shared scenarios.
 
 ## Architecture
-```text
-include/xdraft/ and src/xdraft/
-  model/       elements/, links/, store/, history/, diff/
-  check/       engine/, rules/{neutral,cpp,c,rust,python,web}/
-  pack/        loader/, builtin/
-  scan/        parser interface, treesitter/, libclang/
-  generate/    skeleton/, export/
-  mcp/         tools/, permissions/
-  ui/{gui,tty}/
-web/           editor
-packs/         neutral/, cpp/, c/, rust/, python/, web/
-tests/
-```
+See [ARCHITECTURE](ARCHITECTURE.md).
 
 ## Reused
 

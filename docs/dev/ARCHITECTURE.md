@@ -1,0 +1,29 @@
+# Architecture
+
+Rules: [common architecture of xsuite](https://github.com/TsukiNi22/libx/blob/main/docs/dev/ARCHITECTURE.md).
+
+```text
+xdraft/
+├── include/xdraft/ · src/xdraft/ · tests/
+│   ├── core/                 no interface
+│   │   ├── model/            elements, links, store, operations, history, diff
+│   │   ├── check/            engine; rules per language
+│   │   ├── pack/             node pack loader, import, export
+│   │   ├── scan/             parser interface: tree-sitter, libclang
+│   │   ├── generate/         skeletons, exports
+│   │   └── mcp/              tools, permissions
+│   └── ui/
+│       ├── tty/              tree, checks, exports
+│       └── gui/              Qt node editor
+├── web/                      web node editor
+├── android/                  shell around the web editor
+└── packs/                    neutral/, cpp/, c/, rust/, python/, web/ (data only)
+```
+Both editors send the same `model/` operations and read the same design values.
+
+| Replaced by libx | In xdraft |
+| ---------------- | --------- |
+| `ui`, `web`, `design/` | theme, shortcuts and texts of both editors |
+| `net` | local server of the web editor and MCP transport |
+| `app`, `suite` | settings, logs, packaging |
+| `term` | TUI widgets |
