@@ -1,0 +1,181 @@
+# C++: the object pack with the types and the skeletons of the language
+name = "cpp"
+title = "C++"
+version = "1"
+requires = ["object"]
+builtins = [
+    "std::*", "size_t", "void", "bool", "char", "short", "int", "long", "unsigned", "signed", "float",
+    "double", "auto", "int8_t", "int16_t", "int32_t", "int64_t", "uint8_t", "uint16_t", "uint32_t",
+    "uint64_t", "const", "constexpr", "noexcept",
+]
+
+[[templates]]
+type = "class"
+path = "include/{{id}}.hpp"
+content = '''
+#ifndef {{upper}}_H
+    #define {{upper}}_H
+
+{{#parents}}
+    #include "{{id}}.hpp"
+{{/parents}}
+{{#uses}}
+    #include "{{id}}.hpp"
+{{/uses}}
+
+{{#scope}}
+namespace {{scope}} {
+
+{{/scope}}
+{{#summary}}
+// {{summary}}
+{{/summary}}
+class {{name}}{{#final}} final{{/final}}{{#has_parents}}: {{/has_parents}}{{#parents}}public {{#scope}}{{scope}}::{{/scope}}{{name}}{{#sep}}, {{/sep}}{{/parents}} {
+{{#has_private}}
+    private:
+{{/has_private}}
+{{#private_fields}}
+        {{type}} _{{name}};
+{{/private_fields}}
+{{#private_methods}}
+        {{#static}}static {{/static}}{{type}}{{^type}}void{{/type}} {{name}}({{#params}}{{type}} {{name}}{{#sep}}, {{/sep}}{{/params}});
+{{/private_methods}}
+{{#has_protected}}
+    protected:
+{{/has_protected}}
+{{#protected_fields}}
+        {{type}} _{{name}};
+{{/protected_fields}}
+{{#protected_methods}}
+        {{#static}}static {{/static}}{{#abstract}}virtual {{/abstract}}{{type}}{{^type}}void{{/type}} {{name}}({{#params}}{{type}} {{name}}{{#sep}}, {{/sep}}{{/params}}){{#abstract}} = 0{{/abstract}};
+{{/protected_methods}}
+    public:
+{{#public_fields}}
+        {{type}} {{name}};
+{{/public_fields}}
+{{#public_methods}}
+        {{#static}}static {{/static}}{{#abstract}}virtual {{/abstract}}{{type}}{{^type}}void{{/type}} {{name}}({{#params}}{{type}} {{name}}{{#sep}}, {{/sep}}{{/params}}){{#abstract}} = 0{{/abstract}};
+{{/public_methods}}
+};
+
+{{#scope}}
+} // namespace {{scope}}
+
+{{/scope}}
+#endif /* {{upper}}_H */
+'''
+
+[[templates]]
+type = "class"
+path = "src/{{id}}.cpp"
+content = '''
+#include "{{id}}.hpp"
+{{#methods}}
+{{^abstract}}
+
+{{type}}{{^type}}void{{/type}} {{#scope}}{{scope}}::{{/scope}}{{owner}}::{{name}}({{#params}}{{type}} {{name}}{{#sep}}, {{/sep}}{{/params}})
+{
+{{#returns}}
+    return {};
+{{/returns}}
+{{^returns}}
+    /* Nothing */
+{{/returns}}
+}
+{{/abstract}}
+{{/methods}}
+'''
+
+[[templates]]
+type = "interface"
+path = "include/{{id}}.hpp"
+content = '''
+#ifndef {{upper}}_H
+    #define {{upper}}_H
+
+{{#parents}}
+    #include "{{id}}.hpp"
+{{/parents}}
+
+{{#scope}}
+namespace {{scope}} {
+
+{{/scope}}
+{{#summary}}
+// {{summary}}
+{{/summary}}
+class {{name}}{{#has_parents}}: {{/has_parents}}{{#parents}}public {{#scope}}{{scope}}::{{/scope}}{{name}}{{#sep}}, {{/sep}}{{/parents}} {
+    public:
+{{#methods}}
+        virtual {{type}}{{^type}}void{{/type}} {{name}}({{#params}}{{type}} {{name}}{{#sep}}, {{/sep}}{{/params}}) = 0;
+{{/methods}}
+        virtual ~{{name}}() = default;
+};
+
+{{#scope}}
+} // namespace {{scope}}
+
+{{/scope}}
+#endif /* {{upper}}_H */
+'''
+
+[[templates]]
+type = "struct"
+path = "include/{{id}}.hpp"
+content = '''
+#ifndef {{upper}}_H
+    #define {{upper}}_H
+
+{{#uses}}
+    #include "{{id}}.hpp"
+{{/uses}}
+
+{{#scope}}
+namespace {{scope}} {
+
+{{/scope}}
+{{#summary}}
+// {{summary}}
+{{/summary}}
+struct {{name}} {
+{{#fields}}
+    {{type}} {{name}};
+{{/fields}}
+{{#methods}}
+    {{type}}{{^type}}void{{/type}} {{name}}({{#params}}{{type}} {{name}}{{#sep}}, {{/sep}}{{/params}});
+{{/methods}}
+};
+
+{{#scope}}
+} // namespace {{scope}}
+
+{{/scope}}
+#endif /* {{upper}}_H */
+'''
+
+[[templates]]
+type = "enum"
+path = "include/{{id}}.hpp"
+content = '''
+#ifndef {{upper}}_H
+    #define {{upper}}_H
+
+{{#scope}}
+namespace {{scope}} {
+
+{{/scope}}
+{{#summary}}
+// {{summary}}
+{{/summary}}
+enum class {{name}} {
+{{#values}}
+    {{name}},
+{{/values}}
+};
+
+{{#scope}}
+} // namespace {{scope}}
+
+{{/scope}}
+#endif /* {{upper}}_H */
+'''

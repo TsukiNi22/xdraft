@@ -44,6 +44,8 @@ const std::vector<xdraft::ui::Action>& xdraft::ui::own_actions(void)
         {"proposals",  "F6",           "Alt+R",    "p",          "Proposals waiting"},
         {"accept",     "Ctrl+Return",  "Ctrl+Enter", "a",        "Accept"},
         {"reject",     "Ctrl+Delete",  "Alt+X",    "x",          "Reject"},
+        {"open",       "Ctrl+O",       "",         "",           "Open a project"},
+        {"project",    "Ctrl+Shift+N", "",         "",           "New project"},
     };
 
     return actions;

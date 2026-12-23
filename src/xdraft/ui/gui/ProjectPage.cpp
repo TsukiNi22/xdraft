@@ -1,0 +1,341 @@
+/**************************************************************\
+
+ ██╗  ██╗ █████╗ ██████╗ ████████╗ █████╗ ███╗   ██╗██╗ █████╗
+ ╚██╗██╔╝██╔══██╗██╔══██╗╚══██╔══╝██╔══██╗████╗  ██║██║██╔══██╗
+  ╚███╔╝ ███████║██████╔╝   ██║   ███████║██╔██╗ ██║██║███████║
+  ██╔██╗ ██╔══██║██╔══██╗   ██║   ██╔══██║██║╚██╗██║██║██╔══██║
+ ██╔╝ ██╗██║  ██║██║  ██║   ██║   ██║  ██║██║ ╚████║██║██║  ██║
+ ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝╚═╝  ╚═╝
+
+Edition:
+##  @date 23/12/2026 by @author TsukiNi
+
+File Name:
+##  @file ProjectPage.cpp
+
+File Description:
+##  You know, I don t think there are good or bad descriptions,
+##  for me, life is all about functions...
+\**************************************************************/
+
+#define _Attribute
+#define _Exception
+#include <utils/utils.hpp>
+#include "xdraft/ui/gui/ProjectPage.hpp"
+#include "xdraft/core/model/outline.hpp"
+#include "xdraft/core/model/ids.hpp"
+#include <QTreeWidgetItemIterator>
+#include <x/ui/theme/Theme.hpp>
+#include <QApplication>
+#include <QGridLayout>
+#include <QHeaderView>
+#include <QBoxLayout>
+#include <QSplitter>
+#include <algorithm>
+#include <utility>
+#include <vector>
+#include <map>
+
+QWidget* xdraft::gui::ProjectPage::buildList_(void)
+{
+    QWidget* list = new QWidget(this);
+    QVBoxLayout* column = new QVBoxLayout(list);
+
+    this->_search = new QLineEdit(list);
+    this->_tree = new QTreeWidget(list);
+    this->_search->setPlaceholderText("Search: id, summary, member");
+    this->_search->setAccessibleName("Search the elements");
+    this->_search->setClearButtonEnabled(true);
+    this->_tree->setHeaderLabels({"Element", "Kind"});
+    this->_tree->setAccessibleName("Elements");
+    this->_tree->header()->setSectionResizeMode(0, QHeaderView::Stretch);
+    this->_tree->header()->setSectionResizeMode(1, QHeaderView::ResizeToContents);
+    this->_tree->header()->setStretchLastSection(false);
+    x::ui::decorate_view(this->_tree);
+    column->setContentsMargins(8, 8, 0, 8);
+    column->addWidget(this->_search);
+    column->addWidget(this->_tree, 1);
+
+    QObject::connect(this->_search, &QLineEdit::textChanged, this, [this]() {this->filterTree_();});
+    QObject::connect(this->_tree, &QTreeWidget::currentItemChanged, this, [this](QTreeWidgetItem* current) {
+        if (this->_filling || current == nullptr) return;
+        this->select(current->data(0, Qt::UserRole).toString().toStdString());
+    });
+    return list;
+}
+
+QWidget* xdraft::gui::ProjectPage::buildElement_(void)
+{
+    QWidget* tab = new QWidget(this);
+    QVBoxLayout* column = new QVBoxLayout(tab);
+    QGridLayout* buttons = new QGridLayout();
+    int position = 0;
+
+    this->_details = new QPlainTextEdit(tab);
+    this->_details->setReadOnly(true);
+    this->_details->setFont(QFont(x::ui::monospace_family()));
+    this->_details->setAccessibleName("The selected element");
+    column->addWidget(this->_details, 1);
+    const std::vector<std::pair<QString, std::string>> actions = {
+        {"Summary", "summary"}, {"Member", "member"}, {"Remove member", "member-del"}, {"Link", "link"},
+        {"Unlink", "unlink"}, {"Rename", "rename"}, {"Remove", "delete"},
+    };
+    for (const auto &[label, action]: actions) {
+        QPushButton* button = x::ui::make_button(label, action == "delete" ? x::ui::ButtonKind::Danger : x::ui::ButtonKind::Normal);
+        QObject::connect(button, &QPushButton::clicked, this, [this, action]() {this->act(action);});
+        buttons->addWidget(button, position / 2, position % 2);
+        ++position;
+    }
+    column->addLayout(buttons);
+    return tab;
+}
+
+QWidget* xdraft::gui::ProjectPage::buildSide_(void)
+{
+    QWidget* proposals = new QWidget(this);
+    QVBoxLayout* column = new QVBoxLayout(proposals);
+    QHBoxLayout* row = new QHBoxLayout();
+    QPushButton* accept = x::ui::make_button("Accept", x::ui::ButtonKind::Primary);
+    QPushButton* reject = x::ui::make_button("Reject");
+
+    this->_side = new QTabWidget(this);
+    this->_checks = new QTreeWidget(this->_side);
+    this->_proposals = new QTreeWidget(proposals);
+    this->_changes = new QPlainTextEdit(proposals);
+
+    this->_checks->setHeaderLabels({"Severity", "Element", "Finding"});
+    this->_checks->setRootIsDecorated(false);
+    this->_checks->setWordWrap(true);
+    this->_checks->setAccessibleName("Findings of the checks");
+    x::ui::decorate_view(this->_checks);
+    this->_proposals->setHeaderLabels({"Proposal", "By"});
+    this->_proposals->setRootIsDecorated(false);
+    this->_proposals->setAccessibleName("Proposals waiting");
+    x::ui::decorate_view(this->_proposals);
+    this->_changes->setReadOnly(true);
+    this->_changes->setFont(QFont(x::ui::monospace_family()));
+    this->_changes->setAccessibleName("What the proposal changes");
+    row->addStretch(1);
+    row->addWidget(reject);
+    row->addWidget(accept);
+    column->addWidget(this->_proposals, 1);
+    column->addWidget(this->_changes, 1);
+    column->addLayout(row);
+
+    this->_side->addTab(this->buildElement_(), "Element");
+    this->_side->addTab(this->_checks, "Checks");
+    this->_side->addTab(proposals, "Proposals");
+
+    QObject::connect(this->_checks, &QTreeWidget::itemActivated, this, [this](QTreeWidgetItem* item) {
+        this->select(item->data(0, Qt::UserRole).toString().toStdString());
+    });
+    QObject::connect(this->_proposals, &QTreeWidget::currentItemChanged, this, [this]() {
+        if (!this->_filling) this->previewProposal_();
+    });
+    QObject::connect(accept, &QPushButton::clicked, this, [this]() {this->act("accept");});
+    QObject::connect(reject, &QPushButton::clicked, this, [this]() {this->act("reject");});
+    return this->_side;
+}
+
+xdraft::gui::ProjectPage::ProjectPage(const std::filesystem::path& folder, const std::filesystem::path& trustFile,
+    const x::design::Texts& texts, std::function<void(void)> changed, QWidget* parent, const std::filesystem::path& runtime)
+: QWidget{parent}, _board{folder, trustFile, "gui", runtime}, _texts{texts}, _changed{std::move(changed)}
+{
+    QHBoxLayout* page = new QHBoxLayout(this);
+    QSplitter* split = new QSplitter(Qt::Horizontal, this);
+    xdraft::gui::CanvasCalls calls;
+
+    calls.selected = [this](const std::string& id) {this->select(id);};
+    calls.moved = [this](const std::string& id, const double dx, const double dy) {
+        this->attempt_([this, &id, dx, dy]() {this->_board.move(id, dx, dy);});
+        this->reload(); // also when refused: the items go back
+    };
+    calls.opened = [this](const std::string& id) {
+        this->select(id);
+        this->act("summary");
+    };
+    calls.created = [this](const std::string& module) {this->create_(module);};
+    this->_canvas = new xdraft::gui::Canvas(std::move(calls), this);
+
+    split->addWidget(this->buildList_());
+    split->addWidget(this->_canvas);
+    split->addWidget(this->buildSide_());
+    split->setStretchFactor(1, 1);
+    split->setSizes({240, 720, 340});
+    split->setChildrenCollapsible(false);
+    page->setContentsMargins(0, 0, 0, 0);
+    page->addWidget(split);
+    this->reload();
+}
+
+void xdraft::gui::ProjectPage::reload(void)
+{
+    if (!this->_selected.empty() && !this->_board.elements().contains(this->_selected)) this->_selected.clear();
+    this->_canvas->display(this->_board.view(), this->_selected);
+    this->fillTree_();
+    this->fillDetails_();
+    this->fillChecks_();
+    this->fillProposals_();
+    if (this->_changed) this->_changed();
+}
+
+void xdraft::gui::ProjectPage::select(const std::string& id)
+{
+    const bool known = this->_board.elements().contains(id);
+
+    this->_selected = known ? id : "";
+    this->_canvas->select(this->_selected);
+    this->_filling = true;
+    this->_tree->setCurrentItem(nullptr);
+    for (QTreeWidgetItemIterator it(this->_tree); *it != nullptr; ++it)
+        if (known && (*it)->data(0, Qt::UserRole).toString().toStdString() == id) this->_tree->setCurrentItem(*it);
+    this->_filling = false;
+    this->fillDetails_();
+}
+
+void xdraft::gui::ProjectPage::tick(void)
+{
+    if (QApplication::mouseButtons() != Qt::NoButton) return; // a drag is under way: its items must stay
+    this->attempt_([this]() {
+        if (this->_board.refresh()) this->reload();
+    });
+}
+
+void xdraft::gui::ProjectPage::restyle(void)
+{
+    this->_canvas->restyle();
+    this->fillChecks_();
+}
+
+void xdraft::gui::ProjectPage::fillTree_(void)
+{
+    std::vector<std::string> ids;
+    std::map<std::string, QTreeWidgetItem*, std::less<>> items;
+
+    for (const auto &[id, element]: this->_board.elements())
+        ids.push_back(id);
+    std::ranges::sort(ids, xdraft::model::id_before);
+
+    this->_filling = true;
+    this->_tree->clear();
+    for (const std::string& id: ids) {
+        // The modules of the id that are not declared get a line too
+        for (std::size_t end = id.find('/'); ; end = id.find('/', end + 1)) {
+            const std::string part = id.substr(0, end);
+            if (!items.contains(part)) {
+                const std::string module = xdraft::model::module_of(part);
+                QTreeWidgetItem* item = module.empty() ? new QTreeWidgetItem(this->_tree) : new QTreeWidgetItem(items.at(module));
+                const auto element = this->_board.elements().find(part);
+                const std::string kind = element == this->_board.elements().end() ? std::string(xdraft::model::MODULE_KIND) : element->second.kind;
+                item->setText(0, QString::fromStdString(xdraft::model::name_of(part)));
+                item->setText(1, QString::fromStdString(kind));
+                item->setData(0, Qt::UserRole, QString::fromStdString(part));
+                item->setExpanded(true);
+                items.emplace(part, item);
+                if (part == this->_selected) this->_tree->setCurrentItem(item);
+            }
+            if (end == std::string::npos) break;
+        }
+    }
+    this->_filling = false;
+    this->filterTree_();
+}
+
+// A module is shown when something in it is kept
+static bool filter_item(QTreeWidgetItem* item, const xdraft::model::Elements& elements, const std::string& text)
+{
+    const auto element = elements.find(item->data(0, Qt::UserRole).toString().toStdString());
+    bool kept = text.empty() || (element != elements.end() && xdraft::model::matches_text(element->second, text));
+
+    for (int i = 0; i < item->childCount(); ++i)
+        if (filter_item(item->child(i), elements, text)) kept = true;
+    item->setHidden(!kept);
+    return kept;
+}
+
+void xdraft::gui::ProjectPage::filterTree_(void)
+{
+    const std::string text = this->_search->text().toStdString();
+
+    for (int i = 0; i < this->_tree->topLevelItemCount(); ++i)
+        (void)filter_item(this->_tree->topLevelItem(i), this->_board.elements(), text);
+}
+
+void xdraft::gui::ProjectPage::fillDetails_(void)
+{
+    if (this->_selected.empty()) {
+        this->_details->setPlainText("No element selected");
+        return;
+    }
+    this->_details->setPlainText(QString::fromStdString(xdraft::model::element_text(this->_board.elements(), this->_selected)));
+}
+
+void xdraft::gui::ProjectPage::fillChecks_(void)
+{
+    const std::size_t count = this->_board.findings().size();
+
+    this->_checks->clear();
+    for (const xdraft::check::Finding& finding: this->_board.findings()) {
+        QTreeWidgetItem* item = new QTreeWidgetItem(this->_checks, {
+            QString::fromStdString(finding.severity),
+            QString::fromStdString(finding.element),
+            QString::fromStdString(finding.message),
+        });
+        const x::design::Color color = finding.severity == "error" ? x::design::Color::Danger
+            : finding.severity == "warning" ? x::design::Color::Warn : x::design::Color::Muted;
+        item->setForeground(0, x::ui::Theme::color(color));
+        item->setData(0, Qt::UserRole, QString::fromStdString(finding.element));
+        item->setToolTip(2, QString::fromStdString(finding.code + ": " + finding.message));
+    }
+    for (const std::string& problem: this->_board.packs().problems())
+        (void)new QTreeWidgetItem(this->_checks, {"warning", "", QString::fromStdString(problem)});
+    this->_side->setTabText(1, count == 0 ? QString("Checks") : QString("Checks (%1)").arg(count));
+}
+
+void xdraft::gui::ProjectPage::fillProposals_(void)
+{
+    const std::string chosen = this->chosenProposal_();
+    const std::size_t count = this->_board.proposals().size();
+
+    this->_filling = true;
+    this->_proposals->clear();
+    for (const xdraft::model::Proposal& proposal: this->_board.proposals()) {
+        QTreeWidgetItem* item = new QTreeWidgetItem(this->_proposals, {
+            QString::fromStdString(proposal.summary), QString::fromStdString(proposal.author),
+        });
+        item->setData(0, Qt::UserRole, QString::fromStdString(proposal.id));
+        item->setToolTip(0, QString::fromStdString(proposal.id + ", " + proposal.created));
+        if (proposal.id == chosen) this->_proposals->setCurrentItem(item);
+    }
+    if (this->_proposals->currentItem() == nullptr && this->_proposals->topLevelItemCount() > 0)
+        this->_proposals->setCurrentItem(this->_proposals->topLevelItem(0));
+    this->_filling = false;
+    this->_side->setTabText(2, count == 0 ? QString("Proposals") : QString("Proposals (%1)").arg(count));
+    this->previewProposal_();
+}
+
+std::string xdraft::gui::ProjectPage::chosenProposal_(void) const
+{
+    const QTreeWidgetItem* item = this->_proposals->currentItem();
+
+    return item == nullptr ? "" : item->data(0, Qt::UserRole).toString().toStdString();
+}
+
+void xdraft::gui::ProjectPage::previewProposal_(void)
+{
+    const std::string id = this->chosenProposal_();
+    const auto it = std::ranges::find(this->_board.proposals(), id, &xdraft::model::Proposal::id);
+    std::string text;
+
+    if (it == this->_board.proposals().end()) text = "No proposal waiting";
+    else if (this->_board.map()) text = "Show the design to see what it changes";
+    else {
+        try {
+            text = xdraft::model::changes_text(this->_board.preview(it->ops));
+            text += "\n" + it->ops.dump(2);
+        } catch (const utils::exception::IException& e) {
+            text = "It no longer applies: " + std::string(e.info()) + "\n" + it->ops.dump(2);
+        }
+    }
+    this->_changes->setPlainText(QString::fromStdString(text));
+}

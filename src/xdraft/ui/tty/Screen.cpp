@@ -113,6 +113,7 @@ void xdraft::tty::Screen::help_(void)
         std::string keys;
         for (const std::string& key: xdraft::ui::keys_of(id, xdraft::ui::Front::Tty))
             keys += (keys.empty() ? "" : ", ") + key;
+        if (keys.empty()) continue; // an action of the graphical editors alone
         keys.resize(std::max<std::size_t>(keys.size() + 1, 14), ' ');
         lines.push_back(keys + xdraft::ui::label_of(id));
     }

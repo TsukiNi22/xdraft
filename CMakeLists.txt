@@ -1,12 +1,13 @@
 cmake_minimum_required(VERSION 3.20)
 set(TARGET xdraft)
 set(CMAKE_CXX_COMPILER clang++)
-project(${TARGET} VERSION 0.1.0 LANGUAGES CXX)
+project(${TARGET} VERSION 0.2.0 LANGUAGES CXX)
 
 # =========================
 # Options
 # =========================
 option(XDRAFT_STABLE_RELEASE "Channel as stable release" OFF)
+option(XDRAFT_GUI "Build the Qt node editor, when Qt and x::ui are there" ON)
 option(BUILD_TESTS "Build unit tests" OFF)
 
 # =========================
@@ -26,6 +27,12 @@ endif()
 # =========================
 find_package(utils 5.0.0 CONFIG REQUIRED) # Check utils dependencies existance
 find_package(libx 0.6 CONFIG REQUIRED COMPONENTS app design security net mcp term) # xsuite library
+if(XDRAFT_GUI)
+    find_package(libx 0.6 CONFIG QUIET OPTIONAL_COMPONENTS ui) # Qt6 widgets of the node editor
+    if(NOT TARGET x::ui)
+        message(STATUS "x::ui not found: xdraft is built without the Qt editor")
+    endif()
+endif()
 
 # ccache
 find_program(CCACHE_PROGRAM ccache)
@@ -64,6 +71,9 @@ set(SRC_CORE
     src/xdraft/core/model/versions.cpp
     src/xdraft/core/model/Workspace.cpp
 
+    # View
+    src/xdraft/core/view/view.cpp
+
     # Packs
     src/xdraft/core/pack/PackSet.cpp
 
@@ -84,6 +94,7 @@ set(SRC_CORE
 set(SRC_FRONT
     # Shared by the front ends
     src/xdraft/ui/actions.cpp
+    src/xdraft/ui/shared/Board.cpp
 
     # Command line
     src/xdraft/ui/cli/Arguments.cpp
@@ -101,6 +112,17 @@ set(SRC_FRONT
     src/xdraft/ui/tty/Screen.cpp
 )
 
+set(SRC_GUI
+    # Qt editor
+    src/xdraft/ui/gui/canvas/Canvas.cpp
+    src/xdraft/ui/gui/canvas/items.cpp
+    src/xdraft/ui/gui/dialogs.cpp
+    src/xdraft/ui/gui/page_actions.cpp
+    src/xdraft/ui/gui/ProjectPage.cpp
+    src/xdraft/ui/gui/run.cpp
+    src/xdraft/ui/gui/Window.cpp
+)
+
 set(SRC
     # Entry
     src/xdraft/main.cpp
@@ -110,6 +132,9 @@ set(SRC
 add_library(${TARGET}_core STATIC ${SRC_CORE})
 add_library(${TARGET}_front STATIC ${SRC_FRONT})
 add_executable(${TARGET} ${SRC})
+if(XDRAFT_GUI AND TARGET x::ui)
+    add_library(${TARGET}_gui STATIC ${SRC_GUI})
+endif()
 
 # =========================
 # Special Targets
@@ -140,6 +165,14 @@ target_link_libraries(${TARGET}_front PUBLIC
     x::term
 )
 target_link_libraries(${TARGET} PRIVATE ${TARGET}_front)
+if(TARGET ${TARGET}_gui)
+    target_link_libraries(${TARGET}_gui PUBLIC
+        ${TARGET}_front
+        x::ui
+    )
+    target_link_libraries(${TARGET} PRIVATE ${TARGET}_gui)
+    target_compile_definitions(${TARGET} PRIVATE XDRAFT_GUI)
+endif()
 
 # =========================
 # Modes
@@ -148,6 +181,9 @@ include(${libx_CMAKE_DIR}/XBuildTypes.cmake)
 x_build_types(${TARGET}_core)
 x_build_types(${TARGET}_front)
 x_build_types(${TARGET})
+if(TARGET ${TARGET}_gui)
+    x_build_types(${TARGET}_gui)
+endif()
 if(WIN32)
     target_link_options(${TARGET} PRIVATE -static-libgcc -static-libstdc++ -static)
 endif()
@@ -164,7 +200,7 @@ install(FILES LICENSE DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/${TARGET})
 # Utils
 # =========================
 add_custom_target(get_unregistered_files
-    COMMAND bash cmake/scripts/check_files.sh unregistered ${SRC} ${SRC_CORE} ${SRC_FRONT}
+    COMMAND bash cmake/scripts/check_files.sh unregistered ${SRC} ${SRC_CORE} ${SRC_FRONT} ${SRC_GUI}
     WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
     VERBATIM
 )

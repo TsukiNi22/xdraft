@@ -124,17 +124,22 @@ std::string xdraft::model::element_text(const xdraft::model::Elements& elements,
     return text;
 }
 
-std::string xdraft::model::search_text(const xdraft::model::Elements& elements, std::string_view text, std::string_view kind)
+bool xdraft::model::matches_text(const xdraft::model::Element& element, std::string_view text)
 {
     const std::string needle = x::app::lower(text);
+    const auto holds = [&needle](const std::string& value) {return x::app::lower(value).find(needle) != std::string::npos;};
+
+    return holds(element.id) || holds(element.summary) || std::ranges::any_of(element.tags, holds)
+        || std::ranges::any_of(element.members, [&holds](const xdraft::model::Member& member) {return holds(member.name);});
+}
+
+std::string xdraft::model::search_text(const xdraft::model::Elements& elements, std::string_view text, std::string_view kind)
+{
     std::string result;
 
-    const auto holds = [&needle](const std::string& value) {return x::app::lower(value).find(needle) != std::string::npos;};
     for (const auto &[id, element]: elements) {
         if (!kind.empty() && element.kind != kind) continue;
-        if (!holds(id) && !holds(element.summary) && !std::ranges::any_of(element.tags, holds)
-            && !std::ranges::any_of(element.members, [&holds](const xdraft::model::Member& member) {return holds(member.name);}))
-            continue;
+        if (!xdraft::model::matches_text(element, text)) continue;
         result += id + ": " + element.kind + summary_of(element) + "\n";
     }
     return result;

@@ -7,12 +7,14 @@ xdraft/
 ├── include/xdraft/ · src/xdraft/ · tests/
 │   ├── core/                 no interface
 │   │   ├── model/            elements, links, store, operations, history, diff
+│   │   ├── view/             boxes and links drawn by both node editors
 │   │   ├── check/            engine; rules per language
 │   │   ├── pack/             node pack loader, import, export
 │   │   ├── scan/             parser interface: tree-sitter, libclang
 │   │   ├── generate/         skeletons, exports
 │   │   └── mcp/              tools, permissions
 │   └── ui/
+│       ├── shared/           state of an open project, the same for both node editors
 │       ├── tty/              tree, checks, exports
 │       └── gui/              Qt node editor
 ├── web/                      web node editor

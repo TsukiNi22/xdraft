@@ -191,7 +191,7 @@ to = ["class"]
 category = "inheritance"      # dependency, inheritance, implementation, call, note
 single = false                # one such link per source
 line = "solid"                # solid, dashed
-head = "triangle"             # arrow, triangle, diamond, none
+head = "triangle"             # arrow, triangle, diamond, none ; diamond is drawn at the source
 
 [[templates]]
 type = "class"

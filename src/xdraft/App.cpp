@@ -24,9 +24,38 @@ File Description:
 #include "xdraft/core/check/trust.hpp"
 #include "xdraft/ui/cli/commands.hpp"
 #include "xdraft/ui/tty/run.hpp"
+#ifdef XDRAFT_GUI
+    #include "xdraft/ui/gui/run.hpp"
+#endif
 #include "xdraft/App.hpp"
+#include <x/app/environment.hpp>
 #include <filesystem>
 #include <iostream>
+
+#ifdef XDRAFT_GUI
+    // A window can be shown: Windows always has a desktop
+    static bool has_display(void)
+    {
+        #ifdef _WIN32
+            return true;
+        #else
+            const x::app::Environment environment = x::app::process_environment();
+
+            return environment("WAYLAND_DISPLAY").has_value() || environment("DISPLAY").has_value();
+        #endif
+    }
+
+    // The window also starts with no project: one is opened or made from it
+    static std::filesystem::path window_project(const xdraft::cli::Session& session)
+    {
+        try {
+            return xdraft::cli::project_folder(session);
+        } catch (const utils::exception::IException& e) {
+            if (e.getCode() != utils::exception::InternalCode::Read) throw;
+            return {};
+        }
+    }
+#endif
 
 bool xdraft::App::wantsEditor_(void) const
 {
@@ -46,9 +75,19 @@ void xdraft::App::openEditor_(void)
         : command == "web" ? x::app::Interface::Web
         : command == "tty" ? x::app::Interface::Tty : this->_arguments.common.interface;
 
-    if (asked == x::app::Interface::Gui || asked == x::app::Interface::Web)
-        throw utils::exception::ErrorException(utils::exception::InternalCode::InvalidAction,
-            "this build has the terminal editor only");
+    if (asked == x::app::Interface::Web)
+        throw utils::exception::ErrorException(utils::exception::InternalCode::InvalidAction, "this build has no web editor");
+        #ifdef XDRAFT_GUI
+            if (asked == x::app::Interface::Gui && !has_display())
+                throw utils::exception::ErrorException(utils::exception::InternalCode::InvalidAction, "no display to open a window on");
+            if (asked == x::app::Interface::Gui || (asked == x::app::Interface::Auto && has_display())) {
+                this->_code = xdraft::gui::run_editor(window_project(session), session.trustFile);
+                return;
+            }
+        #else
+            if (asked == x::app::Interface::Gui)
+                throw utils::exception::ErrorException(utils::exception::InternalCode::InvalidAction, "this build has no Qt editor");
+        #endif
     this->_code = xdraft::tty::run_editor(xdraft::cli::project_folder(session), session.trustFile);
 }
 

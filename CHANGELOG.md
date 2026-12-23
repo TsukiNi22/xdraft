@@ -14,6 +14,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.2.0]
+
+### Added
+- Qt node editor (`XDRAFT_GUI`), opened by default when a display exists: boxes and modules dragged on a canvas, their positions saved
+- Several projects open in tabs; details, checks and proposals beside the canvas; edits made elsewhere picked up live
+- Packs: C++ and Python
+
 ## [0.1.0]
 
 ### Added

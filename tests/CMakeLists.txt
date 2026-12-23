@@ -22,6 +22,7 @@ set(SRC_TESTS
     core/model/declaration.cpp
     core/model/ids.cpp
     core/model/operations.cpp
+    core/model/outline.cpp
     core/model/proposals.cpp
     core/model/store.cpp
     core/model/Workspace.cpp
@@ -32,11 +33,15 @@ set(SRC_TESTS
     # Core (sub-part: pack)
     core/pack/PackSet.cpp
 
+    # Core (sub-part: view)
+    core/view/view.cpp
+
     # Core (sub-part: mcp)
     core/mcp/McpService.cpp
 
     # Ui
     ui/cli/commands.cpp
+    ui/shared/Board.cpp
     ui/tty/Screen.cpp
 )
 add_executable(unit_tests ${SRC_TESTS})

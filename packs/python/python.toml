@@ -1,0 +1,109 @@
+# Python: the object and functional packs with the skeletons of the language
+name = "python"
+title = "Python"
+version = "1"
+requires = ["object", "functional"]
+builtins = [
+    "None", "bool", "int", "float", "str", "bytes", "list", "dict", "set", "tuple", "object", "Any",
+    "Optional", "Iterable", "Iterator", "Sequence", "Mapping", "Callable", "Path", "typing.*",
+]
+
+[[templates]]
+type = "class"
+path = "{{module}}/{{snake}}.py"
+content = '''
+{{#has_abstract}}
+from abc import ABC, abstractmethod
+{{/has_abstract}}
+{{#parents}}
+from {{dotted}} import {{name}}
+{{/parents}}
+{{#uses}}
+from {{dotted}} import {{name}}
+{{/uses}}
+
+
+class {{name}}{{#has_parents}}({{/has_parents}}{{#parents}}{{name}}{{#sep}}, {{/sep}}{{/parents}}{{#has_parents}}){{/has_parents}}:
+    """{{summary}}{{^summary}}{{name}}{{/summary}}"""
+{{#fields}}
+
+    {{name}}: {{type}}{{^type}}object{{/type}}
+{{/fields}}
+{{#methods}}
+
+{{#static}}
+    @staticmethod
+{{/static}}
+{{#abstract}}
+    @abstractmethod
+{{/abstract}}
+    def {{name}}({{#static}}{{#params}}{{name}}{{#type}}: {{type}}{{/type}}{{#sep}}, {{/sep}}{{/params}}{{/static}}{{^static}}self{{#params}}, {{name}}{{#type}}: {{type}}{{/type}}{{/params}}{{/static}}){{#type}} -> {{type}}{{/type}}:
+        raise NotImplementedError
+{{/methods}}
+'''
+
+[[templates]]
+type = "interface"
+path = "{{module}}/{{snake}}.py"
+content = '''
+from abc import ABC, abstractmethod
+{{#parents}}
+from {{dotted}} import {{name}}
+{{/parents}}
+
+
+class {{name}}({{#parents}}{{name}}, {{/parents}}ABC):
+    """{{summary}}{{^summary}}{{name}}{{/summary}}"""
+{{#methods}}
+
+    @abstractmethod
+    def {{name}}(self{{#params}}, {{name}}{{#type}}: {{type}}{{/type}}{{/params}}){{#type}} -> {{type}}{{/type}}:
+        raise NotImplementedError
+{{/methods}}
+'''
+
+[[templates]]
+type = "struct"
+path = "{{module}}/{{snake}}.py"
+content = '''
+from dataclasses import dataclass
+{{#uses}}
+from {{dotted}} import {{name}}
+{{/uses}}
+
+
+@dataclass
+class {{name}}:
+    """{{summary}}{{^summary}}{{name}}{{/summary}}"""
+{{#fields}}
+    {{name}}: {{type}}{{^type}}object{{/type}}
+{{/fields}}
+'''
+
+[[templates]]
+type = "enum"
+path = "{{module}}/{{snake}}.py"
+content = '''
+from enum import Enum, auto
+
+
+class {{name}}(Enum):
+    """{{summary}}{{^summary}}{{name}}{{/summary}}"""
+{{#values}}
+    {{upper}} = auto()
+{{/values}}
+'''
+
+[[templates]]
+type = "function"
+path = "{{module}}/{{snake}}.py"
+content = '''
+{{#uses}}
+from {{dotted}} import {{name}}
+{{/uses}}
+
+
+def {{snake}}({{#params}}{{name}}{{#type}}: {{type}}{{/type}}{{#sep}}, {{/sep}}{{/params}}){{#returns}} -> {{returns}}{{/returns}}:
+    """{{summary}}{{^summary}}{{name}}{{/summary}}"""
+    raise NotImplementedError
+'''
