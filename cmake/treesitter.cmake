@@ -5,14 +5,17 @@
 include(FetchContent)
 
 # SOURCE_SUBDIR names no folder: the sources are fetched, their own CMake is not used
-function(xdraft_fetch name tag)
+# A macro: FetchContent_MakeAvailable gives <name>_SOURCE_DIR to its caller only
+macro(xdraft_fetch name tag)
     FetchContent_Declare(
         ${name}
         URL https://github.com/tree-sitter/${name}/archive/refs/tags/${tag}.tar.gz
         SOURCE_SUBDIR none
     )
     FetchContent_MakeAvailable(${name})
-endfunction()
+    # Shipped with the program (install, Windows archive)
+    configure_file(${${name}_SOURCE_DIR}/LICENSE ${CMAKE_BINARY_DIR}/licenses/LICENSE-${name}.txt COPYONLY)
+endmacro()
 
 xdraft_fetch(tree-sitter v0.25.10)
 xdraft_fetch(tree-sitter-c v0.24.1)
