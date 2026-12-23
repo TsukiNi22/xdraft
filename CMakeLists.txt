@@ -267,7 +267,36 @@ endif()
 include(GNUInstallDirs)
 install(TARGETS ${TARGET} DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(DIRECTORY packs/ DESTINATION ${CMAKE_INSTALL_DATADIR}/${TARGET}/packs)
-install(FILES LICENSE DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/${TARGET})
+install(FILES LICENSE THIRD_PARTY_NOTICES.md DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/${TARGET})
+install(DIRECTORY ${CMAKE_BINARY_DIR}/licenses/ DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/${TARGET})
+if(TARGET ${TARGET}_gui AND NOT WIN32)
+    install(FILES packaging/${TARGET}.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
+    install(FILES packaging/${TARGET}.svg DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps)
+endif()
+
+## Completions, written by the program itself (not when it is cross compiled)
+if(NOT CMAKE_CROSSCOMPILING)
+    set(XDRAFT_COMPLETIONS ${CMAKE_BINARY_DIR}/completions)
+    set(XDRAFT_COMPLETION_FILES
+        ${XDRAFT_COMPLETIONS}/${TARGET}.bash
+        ${XDRAFT_COMPLETIONS}/_${TARGET}
+        ${XDRAFT_COMPLETIONS}/${TARGET}.fish
+    )
+    add_custom_command(
+        OUTPUT ${XDRAFT_COMPLETION_FILES}
+        COMMAND ${CMAKE_COMMAND} -DPROGRAM=$<TARGET_FILE:${TARGET}> -DOUTPUT=${XDRAFT_COMPLETIONS}
+            -P ${CMAKE_SOURCE_DIR}/cmake/scripts/completions.cmake
+        DEPENDS ${TARGET} ${CMAKE_SOURCE_DIR}/cmake/scripts/completions.cmake
+        COMMENT "Shell completions of ${TARGET}"
+        VERBATIM
+    )
+    add_custom_target(${TARGET}_completions ALL DEPENDS ${XDRAFT_COMPLETION_FILES})
+    install(FILES ${XDRAFT_COMPLETIONS}/${TARGET}.bash
+        DESTINATION ${CMAKE_INSTALL_DATADIR}/bash-completion/completions RENAME ${TARGET}
+    )
+    install(FILES ${XDRAFT_COMPLETIONS}/_${TARGET} DESTINATION ${CMAKE_INSTALL_DATADIR}/zsh/site-functions)
+    install(FILES ${XDRAFT_COMPLETIONS}/${TARGET}.fish DESTINATION ${CMAKE_INSTALL_DATADIR}/fish/vendor_completions.d)
+endif()
 
 # =========================
 # Utils
@@ -281,6 +310,13 @@ add_custom_target(get_unregistered_files
 # =========================
 # Package Building
 # =========================
+# The soname of libclang differs between distributions: packages read C++ with tree-sitter only
+add_custom_target(package_release
+    COMMAND ${CMAKE_COMMAND} -S ${CMAKE_SOURCE_DIR} -B ${CMAKE_BINARY_DIR} -DCMAKE_BUILD_TYPE=Optimized -DXDRAFT_LIBCLANG=OFF
+    COMMAND ${CMAKE_COMMAND} --build ${CMAKE_BINARY_DIR} --target package --parallel
+    VERBATIM
+)
+
 include(${libx_CMAKE_DIR}/XPackaging.cmake)
 x_packaging_begin(
     FILE ${TARGET}
@@ -288,8 +324,26 @@ x_packaging_begin(
     STABLE ${XDRAFT_STABLE_RELEASE}
     RELEASE "${PACKAGE_RELEASE}"
 )
-x_package(
-    NAME ${TARGET}
-    SUMMARY "Architecture designer: model, checks, editors and MCP server"
+# DEB and Arch packages list no shared library by themselves, the MinGW ones none at all
+set(XDRAFT_RPM openssl-libs)
+set(XDRAFT_DEB "libssl3 | libssl3t64")
+set(XDRAFT_ARCH openssl)
+if(WIN32)
+    set(XDRAFT_RPM mingw64-openssl)
+    set(XDRAFT_DEB "")
+    set(XDRAFT_ARCH "")
+endif()
+if(TARGET ${TARGET}_gui)
+    if(WIN32)
+        list(APPEND XDRAFT_RPM mingw64-qt6-qtbase)
+    else()
+        list(APPEND XDRAFT_DEB "libqt6widgets6t64 | libqt6widgets6")
+        list(APPEND XDRAFT_ARCH qt6-base)
+    endif()
+endif()
+x_package(NAME ${TARGET} SUMMARY "Architecture designer: model, checks, editors and MCP server"
+    RPM ${XDRAFT_RPM}
+    DEB ${XDRAFT_DEB}
+    ARCH ${XDRAFT_ARCH}
 )
 x_packaging_end()

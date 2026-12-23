@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=xdraft
+GenericName=Architecture designer
+GenericName[fr]=Concepteur d'architecture
+Comment=Draft, check and map the architecture of a project
+Comment[fr]=Dessiner, vérifier et cartographier l'architecture d'un projet
+Exec=xdraft gui
+Icon=xdraft
+Terminal=false
+Categories=Development;
+Keywords=architecture;uml;diagram;design;mcp;
+StartupNotify=true

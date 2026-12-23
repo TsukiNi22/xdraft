@@ -1,0 +1,15 @@
+# What the xsuite hub knows of this application
+name = "xdraft"
+summary = "Architecture designer: model, checks, node editor and MCP server for AI agents"
+repo = "https://github.com/TsukiNi22/xdraft"
+docs = "https://tsukini22.github.io/xdraft/docs/"
+changelog = "CHANGELOG.md"
+
+[packages]
+linux = { universe = "xdraft" }
+windows = { asset = "xdraft-windows-x64.zip" }
+android = { asset = "xdraft.apk" }
+
+[status]
+version = "xdraft --version"
+process = "xdraft"

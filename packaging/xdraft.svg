@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Three linked elements of a design, green on near black -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108">
+    <rect width="108" height="108" rx="18" fill="#101315"/>
+    <path fill="none" stroke="#3ddc97" stroke-width="4" stroke-linejoin="round"
+        d="M39,26h30v18h-30zM24,66h24v18h-24zM60,66h24v18h-24zM54,44V55M36,66V55H72V66"/>
+</svg>
