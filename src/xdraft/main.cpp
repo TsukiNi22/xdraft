@@ -24,9 +24,18 @@ File Description:
 #include "xdraft/App.hpp"
 #include <exception>
 #include <iostream>
+#ifdef _WIN32
+    #include <windows.h>
+#endif
 
 _cold int main(int argc, char* argv[])
 {
+    #ifdef _WIN32
+        // The text of the program is UTF-8, the console starts in the code page of the system
+        SetConsoleOutputCP(CP_UTF8);
+        SetConsoleCP(CP_UTF8);
+    #endif
+
     xdraft::App app;
 
     try {

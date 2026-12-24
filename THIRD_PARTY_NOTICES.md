@@ -14,4 +14,4 @@ xdraft is under the [MIT license](LICENSE). It uses:
 | [toml++](https://github.com/marzer/tomlplusplus) | model files, through libx | MIT | headers |
 
 The license texts of tree-sitter and its grammars are installed with xdraft (`share/licenses/xdraft`, `licenses/`
-in the Windows archive).
+in the Windows zip and setup, with those of the shipped DLLs).

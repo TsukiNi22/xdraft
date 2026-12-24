@@ -28,8 +28,63 @@ jobs:
         openssl-devel gtest-devel python3
       mingw-dependencies: mingw64-libx mingw64-libx-db json-devel tomlplusplus-devel mingw64-openssl mingw64-qt6-qtbase python3
 
-  packages:
+  # The setup.exe and the zip with every dll, cross built
+  windows-setup:
     needs: [decide, tests]
+    if: needs.decide.outputs.build == 'true'
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/tsukini22/mingw64-ci:latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Install the dependencies
+        run: |
+          dnf install -y mingw64-libx json-devel tomlplusplus-devel mingw64-openssl mingw64-qt6-qtbase mingw64-qt6-qtsvg \
+            python3 zip mingw32-nsis
+
+      - name: Build the zip and the setup
+        run: |
+          set -euo pipefail
+          scripts/bundle_windows.sh --installer
+          test -f dist/xdraft-windows-x64.zip
+          test -f dist/xdraft-windows-x64-setup.exe
+        timeout-minutes: 40
+
+      - name: Upload the zip and the setup (attached to the release)
+        uses: actions/upload-artifact@v6
+        with:
+          name: compiled-packages-windows-files
+          path: |
+            dist/xdraft-windows-x64.zip
+            dist/xdraft-windows-x64-setup.exe
+          retention-days: 1
+
+  # On a real Windows: nothing is published (packages, release) unless the zip and the setup install, run and uninstall
+  smoke-windows:
+    needs: windows-setup
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Download the zip and the setup
+        uses: actions/download-artifact@v7
+        with:
+          name: compiled-packages-windows-files
+          path: dist
+
+      - name: Install, run, uninstall
+        shell: pwsh
+        run: scripts/smoke_windows.ps1 -Setup "$PWD/dist/xdraft-windows-x64-setup.exe" -Zip "$PWD/dist/xdraft-windows-x64.zip"
+        timeout-minutes: 8
+
+  packages:
+    needs: [decide, tests, smoke-windows]
     if: needs.decide.outputs.build == 'true'
     uses: TsukiNi22/libx/.github/workflows/x-packages.yml@v0.7.0
     with:
@@ -39,7 +94,6 @@ jobs:
       packages: xdraft
       mingw-packages: mingw64-xdraft
       mingw-dependencies: mingw64-libx json-devel tomlplusplus-devel mingw64-openssl mingw64-qt6-qtbase python3
-      windows-bundle: xdraft.exe build/xdraft-windows-x64.zip LICENSE THIRD_PARTY_NOTICES.md packs build/licenses
     secrets: inherit
 
   # Signed with the key of the repository: without it no APK is built, an update signed by another key is refused
@@ -87,7 +141,7 @@ jobs:
           retention-days: 1
 
   release:
-    needs: [packages, android]
+    needs: [smoke-windows, packages, android]
     if: github.ref_type == 'tag'
     uses: TsukiNi22/libx/.github/workflows/x-release.yml@v0.7.0
     secrets:

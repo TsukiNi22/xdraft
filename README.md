@@ -63,6 +63,7 @@ CMake downloads tree-sitter and its grammars while configuring.
 | --------- | ------- |
 | `xdraft` | program, packs, completions, desktop entry |
 | `mingw64-xdraft` | Windows build in the MinGW sysroot |
+| `xdraft-windows-x64-setup.exe` | Windows installer |
 | `xdraft-windows-x64.zip` | Windows program, packs and DLLs |
 | `xdraft.apk` | Android application |
 
@@ -107,16 +108,32 @@ wget -qO- https://raw.githubusercontent.com/TsukiNi22/xdraft/main/setup.sh | bas
 
 ## Windows
 
-**Install:** download `xdraft-windows-x64.zip` from the [latest release](https://github.com/TsukiNi22/xdraft/releases/latest), check it against `SHA256SUMS` (`Get-FileHash`), unzip it and run `xdraft.exe` from that folder.
+Download from the [latest release](https://github.com/TsukiNi22/xdraft/releases/latest) and check it against `SHA256SUMS` (`Get-FileHash`):
+
+| File | Install |
+| ---- | ------- |
+| `xdraft-windows-x64-setup.exe` | all users, PATH, Start menu; silent: `/S` |
+| `xdraft-windows-x64.zip` | portable, or `install.ps1` for the current user |
+
+```powershell
+.\install.ps1                 # from the unzipped folder
+.\install.ps1 -Uninstall      # remove it
+```
 
 > [!NOTE]
-> The program is not signed: SmartScreen warns on the first start (*More info*, then *Run anyway*).
+> Nothing is signed: SmartScreen warns on the first start (*More info*, then *Run anyway*).
+
+> [!NOTE]
+> Windows Firewall asks on the first `xdraft web --lan`: allow private networks for the phones.
+
+**Limits:** C++ is scanned with tree-sitter only (no libclang). Script rules need `python` on the `PATH`.
 
 **Cross build from Linux:** MinGW-w64 toolchain, `mingw64-libx*` and the `mingw64-` packages of the [dependencies](#dependencies).
 
 ```bash
 cmake -S . -B build-win -DCMAKE_TOOLCHAIN_FILE=cmake/toolchain/mingw-w64.cmake -DCMAKE_BUILD_TYPE=Optimized
 cmake --build build-win --parallel 4
+scripts/bundle_windows.sh --installer   # dist/: zip and setup, needs mingw64-qt6-qtsvg and mingw32-nsis
 ```
 
 ## Usage
@@ -148,7 +165,7 @@ What needs a screen, a phone or an AI client: [manual tests](docs/dev/MANUAL-TES
 
 ## Workflows/Release
 ### Workflows
-- `ci.yml`: style, tests on Linux and Windows, packages, Android application, release, documentation
+- `ci.yml`: style, tests, packages, Windows setup test, Android application, release, documentation
 
 ### Pre-Release (unstable)
 Tag `vX.Y.Z-pre`.

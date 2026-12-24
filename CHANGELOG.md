@@ -21,8 +21,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Exports of the design or the map (`xdraft export`, `Ctrl+Shift+E`): JSON, XML, Mermaid, DOT, SVG, PNG, pseudocode tree, to a file or to a GitHub repository through `gh`
 - `xdraft web --lan`: the editor for the phones of the network and tailnet, over TLS with a pairing code, also held by its QR code and `xdraft://` link
 - Android application around the web editor, with touch editing of the canvas
-- Windows: resource and manifest (UTF-8, long paths)
-- Packaging: RPM, DEB, Arch and Windows archive, `setup.sh`, bash / zsh / fish completions, desktop entry, third-party notices
+- Windows: resource and manifest (UTF-8, long paths), UTF-8 console
+- Windows: `setup.exe`, `install.ps1` and a zip with every DLL and licence
+- CI: the Windows zip and setup run on Windows before anything is published
+- Packaging: RPM, DEB, Arch and Windows files, `setup.sh`, bash / zsh / fish completions, desktop entry, third-party notices
 - CI from the libx workflows: style, tests, packages, Android application, release, documentation
 - HTML documentation and project graph
 
