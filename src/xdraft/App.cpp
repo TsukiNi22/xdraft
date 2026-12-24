@@ -79,7 +79,7 @@ void xdraft::App::openEditor_(void)
 
     if (asked == x::app::Interface::Web) {
         this->_code = xdraft::web::run_editor(xdraft::cli::project_folder(session), session.trustFile,
-            this->_arguments.port, std::cout, this->_arguments.lan);
+            this->_arguments.port, std::cout, this->_arguments.lan, this->_arguments.confirm);
         return;
     }
     #ifdef XDRAFT_GUI

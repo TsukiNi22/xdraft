@@ -2,19 +2,30 @@
 (function (x) {
     "use strict";
 
-    async function pair(code) {
-        const response = await fetch("/pair", {
-            method: "POST",
-            cache: "no-store",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ code }),
-        });
+    // Shown while the answer is held: the PC asks its yes for a new device
+    const waiting = x.h("p", { class: "muted", role: "status", hidden: true, text: "Confirm on the PC: a new device needs a yes there." });
 
-        if (!response.ok) {
-            const answer = await response.json().catch(() => ({}));
-            throw new Error(answer.error || `refused (${response.status})`);
+    async function pair(code) {
+        // Not at once: a refused or accepted device is answered before it can be read
+        const later = setTimeout(() => { waiting.hidden = false; }, 500);
+
+        try {
+            const response = await fetch("/pair", {
+                method: "POST",
+                cache: "no-store",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ code }),
+            });
+
+            if (!response.ok) {
+                const answer = await response.json().catch(() => ({}));
+                throw new Error(answer.error || `refused (${response.status})`);
+            }
+            location.replace("/");
+        } finally {
+            clearTimeout(later);
+            waiting.hidden = true;
         }
-        location.replace("/");
     }
 
     x.i18n.set("en");
@@ -26,7 +37,7 @@
         form.requestSubmit();
     }
 
-    x.$("#pair").replaceChildren(form);
+    x.$("#pair").replaceChildren(form, waiting);
     if (window.xPairingCode) paired(window.xPairingCode);
     else window.addEventListener("x-pairing-code", (event) => paired(event.detail), { once: true });
 })(window.x);

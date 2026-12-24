@@ -145,7 +145,7 @@ xdraft member core/Store "- count: int"
 xdraft check                              # 1 when the model has errors
 xdraft                                    # editor: window, or terminal without display
 xdraft web                                # the same editor in a browser
-xdraft web --lan                          # also for phones, with a pairing code
+xdraft web --lan                          # also for phones: pairing code, then yes on this terminal
 xdraft link-project ../src && xdraft scan # map of existing code, then `xdraft gaps`
 xdraft mcp                                # MCP server for an AI agent
 xdraft generate ../out                    # skeleton files, never over a file
@@ -153,6 +153,10 @@ xdraft export mermaid design.mmd
 ```
 
 Every command and option: `xdraft --help`.
+
+> [!IMPORTANT]
+> A new phone needs the code, then `y` in the terminal within 60 s. Without a terminal it is refused.
+> `--no-confirm` takes the code alone. Accepted devices are in `pairing/devices.json` of the data folder: delete it to forget them.
 
 ## Unit tests
 ```bash

@@ -59,6 +59,7 @@ struct Arguments {
     bool http = false;
     bool dryRun = false;
     bool lan = false; // the web editor open to the local network
+    bool confirm = true; // a device not accepted yet also needs a local yes (web --lan)
     x::app::Common common;
 };
 

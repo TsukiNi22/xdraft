@@ -69,6 +69,13 @@ TEST(Commands, ReadTheWordsAroundTheFlags)
     EXPECT_TRUE(arguments.deletion);
 }
 
+TEST(Commands, AskForALocalYesUnlessToldNot)
+{
+    EXPECT_TRUE(xdraft::cli::parse_arguments({"xdraft", "web", "--lan"}).confirm);
+    EXPECT_TRUE(xdraft::cli::parse_arguments({"xdraft", "web", "--lan", "--confirm"}).confirm);
+    EXPECT_FALSE(xdraft::cli::parse_arguments({"xdraft", "web", "--lan", "--no-confirm"}).confirm);
+}
+
 TEST(Commands, CreateAProject)
 {
     const xdraft::test::Project project;

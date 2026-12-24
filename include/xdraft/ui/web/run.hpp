@@ -33,9 +33,10 @@ File Description:
 namespace xdraft::web { // namespace start
 
 // Until SIGINT / SIGTERM. `port` 0: any free one (XDRAFT_LAN_PORT with `lan`). The link to open is written on `output`.
-// `lan`: open to the local network over TLS, phones pair with the code written there
+// `lan`: open to the local network over TLS, phones pair with the code written there. `confirm`: a new device also
+// needs a yes on this terminal, refused when there is none
 int run_editor(const std::filesystem::path& project, const std::filesystem::path& trustFile, const std::uint16_t port,
-    std::ostream& output, const bool lan = false, const std::filesystem::path& runtime = {});
+    std::ostream& output, const bool lan = false, const bool confirm = true, const std::filesystem::path& runtime = {});
 
 } // namespace end
 

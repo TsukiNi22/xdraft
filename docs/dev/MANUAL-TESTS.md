@@ -42,7 +42,8 @@ What the unit tests cannot cover. Run on a scratch project.
 3. `xdraft export mermaid --github owner/repository:docs/design.mmd` on a scratch repository, with `gh` signed in: asked first, one commit; again: the file is replaced.
 
 ## Phone and Android
-1. `xdraft web --lan`: a phone of the network opens the address, accepts the certificate, types the code on the pairing page, gets the editor.
+1. `xdraft web --lan`: a phone of the network opens the address, accepts the certificate, types the code on the pairing page, reads "Confirm on the PC"; the terminal shows its kind and address; `y` then Enter: it gets the editor. A new code typed on the same phone asks nothing.
+   With a second phone: `n` or only Enter refuses it, 60 s without an answer too; Ctrl+C at the question stops the program. Started without a terminal (`< /dev/null`) a new phone is refused with a message; `--no-confirm` asks nothing.
 2. A wrong code five times: the code changes and the phone is refused for 10 minutes. A used code is refused. After 10 minutes a new code is shown.
 3. Build the application (`build_apk.sh android/app.conf` of the libx shell), scan the QR code: it pairs with nothing typed.
 4. After that pairing, a new QR code, link and code are on the terminal; on a second phone the old QR code leads to the pairing page, where typing the new code works.

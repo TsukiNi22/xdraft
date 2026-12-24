@@ -38,6 +38,7 @@ static const char* const DESCRIPTION =
     "Commands:\n"
     "  xdraft                              the editor (window, or terminal with --tty / without display)\n"
     "  xdraft web                          the editor in a browser (--port), --lan: phones of the network too\n"
+    "                                      (a new one: code, then yes on this terminal; --no-confirm: code only)\n"
     "  xdraft new [folder]                 create <name>.xdraft (--name, --packs a,b)\n"
     "  xdraft tree [module]                modules and elements (--depth, --map)\n"
     "  xdraft show <id>                    one element\n"
@@ -90,6 +91,8 @@ static void setup_parser(utils::arguments::ArgParser& parser)
     parser.setFlag("github", {"", "", "github", ""}, {{"destination", true, utils::arguments::defaultTrueParsingHook}}, "Send the export to owner/repository:path (export)");
     parser.setFlag("branch", {"", "", "branch", ""}, {{"name", true, utils::arguments::defaultTrueParsingHook}}, "Branch of GitHub (export)");
     parser.setFlag("lan", {"", "", "lan", ""}, {}, "Open the web editor to the local network, over TLS with a pairing code (web)");
+    parser.setFlag("confirm", {"", "", "confirm", ""}, {}, "A device that is not accepted yet also needs a yes on this terminal (web --lan, the default)");
+    parser.setFlag("no-confirm", {"", "", "no-confirm", ""}, {}, "The pairing code alone is enough (web --lan)");
     parser.setFlag("port", {"p", "", "port", "XDRAFT_PORT"}, {{"port", true, utils::arguments::defaultSizetParsingHook}}, "Port of the HTTP server (default: any free one, 47600 with --lan)");
     x::app::add_common_flags(parser, x::app::CommonFlag::Tty | x::app::CommonFlag::Gui | x::app::CommonFlag::Web
         | x::app::CommonFlag::Json | x::app::CommonFlag::Doctor | x::app::CommonFlag::Completion | x::app::CommonFlag::Version);
@@ -115,6 +118,8 @@ static void assign(xdraft::cli::Arguments& arguments, const std::string& id, con
     else if (id == "branch") arguments.branch = value;
     else if (id == "dry-run") arguments.dryRun = true;
     else if (id == "lan") arguments.lan = true;
+    else if (id == "confirm") arguments.confirm = true;
+    else if (id == "no-confirm") arguments.confirm = false;
     else if (id == "depth") arguments.depth = std::stoul(value);
     else if (id == "count") arguments.count = std::stoul(value);
     else if (id == "map") arguments.map = true;

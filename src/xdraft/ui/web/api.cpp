@@ -27,11 +27,28 @@ File Description:
 #include <exception>
 #include <charconv>
 #include <optional>
+#include <utility>
 #include <string>
 #include <array>
 
 // What a client without a session may read from a server open to the network
 static constexpr std::array<std::string_view, 4> UNPAIRED_PATHS{"/", "/pair.js", "/x/x.css", "/x/x.js"};
+
+// Kept by a device once accepted on this computer, sent to the pairing only
+static constexpr std::string_view DEVICE_COOKIE = "xdraft-device";
+
+// What the question on the terminal calls a client: fixed words, never its own text
+static std::string device_of(std::string_view agent)
+{
+    static constexpr std::array<std::pair<std::string_view, std::string_view>, 6> SYSTEMS{{{"Android", "Android browser"},
+        {"iPhone", "iPhone browser"}, {"iPad", "iPad browser"}, {"Windows", "Windows browser"}, {"Mac OS", "Mac browser"},
+        {"Linux", "Linux browser"}}};
+
+    if (agent.find("Android") != std::string_view::npos && agent.find("; wv)") != std::string_view::npos) return "Android app";
+    for (const auto &[token, name]: SYSTEMS)
+        if (agent.find(token) != std::string_view::npos) return std::string(name);
+    return "unknown device";
+}
 
 static x::net::Response failure(const int status, const std::string& message)
 {
@@ -96,20 +113,26 @@ x::net::Response xdraft::web::pair_answer(x::net::Access& access, xdraft::web::L
     if (!body.is_object() || !body.contains("code") || !body["code"].is_string())
         return failure(400, "the body is not {\"code\": \"...\"}");
 
+    xdraft::web::Pairing pairing;
+
     try {
-        const std::optional<std::string> refused = lan.pair(body["code"].get<std::string>(), request.peer.text());
-        if (refused) return failure(403, *refused);
+        pairing = lan.pair(body["code"].get<std::string>(), request.peer.text(), device_of(request.header("user-agent")),
+            request.cookie(DEVICE_COOKIE));
+        if (!pairing.refused.empty()) return failure(403, pairing.refused);
     } catch (const utils::exception::IException& e) { // a ban that could not be written
         return failure(500, std::string(e.info()));
     }
 
-    // Authenticated here by the code: the pending link of the start stays usable
+    // Authenticated here by the code and, for a new device, the yes of this computer: the pending link of the start stays usable
     const std::string session = access.openSession();
     if (session.empty()) return failure(500, "no session can be opened");
 
     x::net::Response response = x::net::Response::json({{"paired", true}});
 
     response.headers.emplace_back("Set-Cookie", access.setCookie(session, true));
+    if (!pairing.device.empty())
+        response.headers.emplace_back("Set-Cookie", std::string(DEVICE_COOKIE) + "=" + pairing.device
+            + "; HttpOnly; SameSite=Strict; Path=/pair; Max-Age=31536000; Secure");
     response.headers.emplace_back("Cache-Control", "no-store");
     return response;
 }
