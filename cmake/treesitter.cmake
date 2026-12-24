@@ -51,6 +51,7 @@ set_target_properties(${TARGET}_tree_sitter
 target_include_directories(${TARGET}_tree_sitter
     SYSTEM PUBLIC ${tree-sitter_SOURCE_DIR}/lib/include
     PRIVATE ${tree-sitter_SOURCE_DIR}/lib/src
+    PRIVATE ${tree-sitter-typescript_SOURCE_DIR}/typescript/src # tree_sitter/parser.h of common/scanner.h
 )
 target_compile_definitions(${TARGET}_tree_sitter PRIVATE _DEFAULT_SOURCE _POSIX_C_SOURCE=200112L _DARWIN_C_SOURCE)
 target_compile_options(${TARGET}_tree_sitter PRIVATE -w) # third party code
