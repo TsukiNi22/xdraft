@@ -59,6 +59,7 @@ set(SRC_TESTS
     ui/web/api.cpp
     ui/web/WebService.cpp
 )
+set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}) # TARGET destination
 add_executable(unit_tests ${SRC_TESTS})
 
 # =========================
