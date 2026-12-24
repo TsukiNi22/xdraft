@@ -14,6 +14,7 @@ Designs, checks and maps the architecture of a project, readable and writable by
  - [Packages](#packages)
  - [Quick Setup 1 (All)](#quick-setup---1-all)
  - [Quick Setup 2 (Limited)](#quick-setup---2-limited)
+ - [Windows](#windows)
  - [Usage](#usage)
  - [Unit tests](#unit-tests)
  - [Workflows/Release](#workflowsrelease)
@@ -103,6 +104,20 @@ wget -qO- https://raw.githubusercontent.com/TsukiNi22/xdraft/main/setup.sh | bas
 | -------- | ------ |
 | `--install` | install `xdraft` after adding its repository |
 | `--no-sudo` | run as root without `sudo` |
+
+## Windows
+
+**Install:** download `xdraft-windows-x64.zip` from the [latest release](https://github.com/TsukiNi22/xdraft/releases/latest), check it against `SHA256SUMS` (`Get-FileHash`), unzip it and run `xdraft.exe` from that folder.
+
+> [!NOTE]
+> The program is not signed: SmartScreen warns on the first start (*More info*, then *Run anyway*).
+
+**Cross build from Linux:** MinGW-w64 toolchain, `mingw64-libx*` and the `mingw64-` packages of the [dependencies](#dependencies).
+
+```bash
+cmake -S . -B build-win -DCMAKE_TOOLCHAIN_FILE=cmake/toolchain/mingw-w64.cmake -DCMAKE_BUILD_TYPE=Optimized
+cmake --build build-win --parallel 4
+```
 
 ## Usage
 ```bash
