@@ -110,6 +110,9 @@ class WebLan: public testing::Test {
             return xdraft::web::pair_answer(this->_access, lan, request);
         };
 
+        // What the server does with a connection from this address
+        _nodiscard inline static bool accepted(const xdraft::web::Lan& lan, const std::string& peer) {return lan.accepts(x::net::IpAddress::parse(peer).value());};
+
         // ---------- Constructor --------- //
         WebLan(void) {this->_access.bind(PORT, "https");};
 };
@@ -393,4 +396,17 @@ TEST_F(WebLan, TakesNoOtherTryWhileAQuestionIsOpen)
     };
     EXPECT_EQ(this->answer_of(this->_lan).status, 200);
     EXPECT_EQ(this->_asked.size(), 1U);
+}
+
+TEST_F(WebLan, ServesTheLocalNetworksAndThisComputer)
+{
+    const xdraft::web::Lan tailnet{this->_sandbox.path("tailnet"), {"192.168.1.2", "100.100.1.2"}, this->_output};
+
+    for (const std::string peer: {"127.0.0.1", "10.0.0.7", "172.16.4.2", "192.168.1.7", "169.254.3.4"})
+        EXPECT_TRUE(accepted(this->_lan, peer)) << peer;
+    for (const std::string peer: {"203.0.113.7", "198.51.100.1", "172.32.0.1", "100.100.1.9"})
+        EXPECT_FALSE(accepted(this->_lan, peer)) << peer;
+    EXPECT_TRUE(accepted(tailnet, "100.100.1.9"));
+    EXPECT_TRUE(accepted(tailnet, "192.168.1.7"));
+    EXPECT_FALSE(accepted(tailnet, "203.0.113.7"));
 }

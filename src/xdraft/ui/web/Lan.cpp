@@ -24,6 +24,7 @@ File Description:
 #include <utils/utils.hpp>
 #include "xdraft/ui/web/Lan.hpp"
 #include <x/net/socket/interfaces.hpp>
+#include <x/net/exposure/Endpoint.hpp>
 #include <x/security/pairing/code.hpp>
 #include <x/security/crypto/hash.hpp>
 #include <x/security/pairing/Qr.hpp>
@@ -51,6 +52,19 @@ std::shared_ptr<x::security::Context> xdraft::web::Lan::open(void)
     this->_certificate.load({.app = "xdraft", .names = {}, .addresses = this->_addresses});
     this->_registry.load();
     return std::make_shared<x::security::Context>(x::security::Context::server(this->_certificate.identity()));
+}
+
+bool xdraft::web::Lan::accepts(const x::net::IpAddress& peer) const
+{
+    bool tailnet = false;
+
+    for (const std::string& text: this->_addresses) {
+        const std::optional<x::net::IpAddress> address = x::net::IpAddress::parse(text);
+
+        tailnet = tailnet || (address && address->isTailnet());
+    }
+    // The rule of libx for these two ways: private and link local ranges, this computer, and the tailnet for the second
+    return x::net::refusal(tailnet ? x::net::Exposing::Tailscale : x::net::Exposing::Lan, peer).empty();
 }
 
 void xdraft::web::Lan::announce(x::net::Access& access, const std::uint16_t port)

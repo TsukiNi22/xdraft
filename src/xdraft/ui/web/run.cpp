@@ -118,6 +118,7 @@ int xdraft::web::run_editor(const std::filesystem::path& project, const std::fil
         tls = network->open();
         options.address = "0.0.0.0";
         refresh = [&network]() {network->refresh();};
+        server.filter([&network](const x::net::IpAddress& peer) {return network->accepts(peer);});
         server.routeAsync("POST", "/pair", [&access, &network, &pairing](const x::net::Request& request, x::net::Reply reply) {
             // While a question is open a try is refused at once
             if (network->asking()) return reply(xdraft::web::pair_answer(access, *network, request));

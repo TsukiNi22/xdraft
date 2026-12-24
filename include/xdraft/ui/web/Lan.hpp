@@ -31,6 +31,7 @@ File Description:
     #include <x/security/pairing/PairingCode.hpp>    // x::security::PairingCode, Clock
     #include <x/security/pairing/HostAuth.hpp>       // x::security::HostAuth
     #include <x/security/tls/Certificate.hpp>        // x::security::Certificate
+    #include <x/net/socket/IpAddress.hpp>            // x::net::IpAddress
     #include <x/security/tls/Context.hpp>            // x::security::Context
     #include <x/net/http/Access.hpp>                 // x::net::Access
     #include <string_view>                           // std::string_view
@@ -131,6 +132,8 @@ class Lan {
         _nodiscard xdraft::web::Pairing pair(std::string_view code, std::string_view address, const std::string& name = "unknown device",
             std::string_view cookie = "");
         _nodiscard bool asking(void) const; // a question is open: pair() answers at once
+        // A peer of the local networks or this computer, of the tailnet when one of its addresses is served
+        _nodiscard bool accepts(const x::net::IpAddress& peer) const;
         void refresh(void); // an expired code is replaced and shown, to call now and then
 
         // ------------ Function ---------- //
