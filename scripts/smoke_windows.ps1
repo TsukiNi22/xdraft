@@ -8,7 +8,8 @@ File Name:
 File Description:
 ##  Test of the release files on a real Windows (CI): the zip unzipped in an empty folder, then the silent install:
 ##  --version, --help, a project made, checked and exported, the web editor answers, the window stays open,
-##  silent uninstall, nothing left
+##  silent uninstall, nothing left. Files of the user in the install folder are never deleted (setup and zip), and a
+##  folder in use is refused
 #>
 [CmdletBinding()]
 param(
@@ -78,6 +79,31 @@ function Test-Program([string]$Program, [string]$Name) {
     $window.WaitForExit()
 }
 
+# The uninstaller runs from a copy of itself and returns at once: its last registry key is waited for
+function Uninstall() {
+    Start-Process -FilePath (Join-Path $folder "uninstall.exe") -ArgumentList "/S" -Wait
+    for ($i = 0; $i -lt 60 -and (Test-Path "HKLM:\Software\xdraft"); ++$i) { Start-Sleep -Seconds 1 }
+}
+
+function Install() {
+    $install = Start-Process -FilePath $Setup -ArgumentList "/S" -Wait -PassThru
+    if ($install.ExitCode -ne 0) { throw "the setup failed ($($install.ExitCode))" }
+}
+
+# A file of someone else in a folder, and a check that such files are still there, alone
+function Foreign([string]$Path) {
+    New-Item -ItemType Directory -Force (Split-Path -Parent $Path) | Out-Null
+    Set-Content -LiteralPath $Path -Value "not of xdraft"
+}
+
+function Kept([string]$Root, [string[]]$Files) {
+    $found = @(Get-ChildItem -LiteralPath $Root -Recurse -File -Force)
+    if ($found.Count -ne $Files.Count) { throw "in $Root after the removal: $(Get-ChildItem -LiteralPath $Root -Recurse -Name)" }
+    foreach ($file in $Files) { if (-not (Test-Path -LiteralPath (Join-Path $Root $file))) { throw "deleted: $file in $Root" } }
+}
+
+$added = "keep.txt", "packs\keep.txt"
+
 # ===== The zip: unzipped in an empty folder, nothing of MinGW on this machine =====
 Expand-Archive -Path $Zip -DestinationPath (Join-Path $work "zip") -Force
 $unzipped = Join-Path $work "zip\xdraft-windows-x64"
@@ -90,27 +116,43 @@ $null = Run (Join-Path $prefix "xdraft.exe") "--version"
 & (Join-Path $unzipped "install.ps1") -Prefix $prefix -Uninstall
 if (Test-Path $prefix) { throw "left after install.ps1 -Uninstall: $prefix" }
 
-# ===== The setup =====
-# A folder holding something else is refused (the uninstaller removes its folder)
-$other = Join-Path $work "other"
-New-Item -ItemType Directory -Force $other | Out-Null
-Set-Content -Path (Join-Path $other "keep.txt") -Value "not of xdraft"
-$refused = Start-Process -FilePath $Setup -ArgumentList "/S", "/D=$other" -Wait -PassThru
-if ($refused.ExitCode -eq 0 -or (Test-Path (Join-Path $other "xdraft.exe"))) { throw "installed over a folder in use" }
+# Files added in the installed folder stay
+& (Join-Path $unzipped "install.ps1") -Prefix $prefix
+foreach ($file in $added) { Foreign (Join-Path $prefix $file) }
+& (Join-Path $unzipped "install.ps1") -Prefix $prefix -Uninstall
+Kept $prefix $added
 
-$install = Start-Process -FilePath $Setup -ArgumentList "/S" -Wait -PassThru
-if ($install.ExitCode -ne 0) { throw "the setup failed ($($install.ExitCode))" }
+# ===== The setup =====
+# A folder holding something else is refused, by the setup and by install.ps1
+$other = Join-Path $work "other"
+Foreign (Join-Path $other "keep.txt")
+$refused = Start-Process -FilePath $Setup -ArgumentList "/S", "/D=$other" -Wait -PassThru
+if ($refused.ExitCode -ne 2) { throw "setup over a folder in use: exit $($refused.ExitCode)" }
+Kept $other "keep.txt"
+if (Test-Path "HKLM:\Software\xdraft") { throw "the refused setup wrote in the registry" }
+& (Join-Path $unzipped "install.ps1") -Prefix $other
+if ($LASTEXITCODE -ne 2) { throw "install.ps1 over a folder in use: exit $LASTEXITCODE" }
+Kept $other "keep.txt"
+
+Install
 if (-not (Test-Path (Join-Path $folder "xdraft.exe"))) { throw "not installed: $folder" }
 if (-not (InPath)) { throw "not in the PATH: $folder" }
 if (-not (Test-Path $menu)) { throw "no Start menu entry" }
 Test-Program (Join-Path $folder "xdraft.exe") "setup"
 
-# The uninstaller runs from a copy of itself and returns at once: the folder is waited for
-Start-Process -FilePath (Join-Path $folder "uninstall.exe") -ArgumentList "/S" -Wait
-for ($i = 0; $i -lt 60 -and (Test-Path $folder); ++$i) { Start-Sleep -Seconds 1 }
+Uninstall
 $left = @($folder, $menu) + $keys | Where-Object { Test-Path $_ }
 if ($left) { throw "left after the uninstall: $($left -join ', ')" }
 if (InPath) { throw "left in the PATH: $folder" }
+
+# An update over the installed copy is accepted; files added there stay after the uninstall
+Install
+Install
+foreach ($file in $added) { Foreign (Join-Path $folder $file) }
+Uninstall
+Kept $folder $added
+if (InPath) { throw "left in the PATH: $folder" }
+Remove-Item -Recurse -Force $folder
 
 Remove-Item -Recurse -Force $work -ErrorAction SilentlyContinue
 Write-Host "setup and zip ok: install, run, uninstall"

@@ -117,7 +117,7 @@ Download from the [latest release](https://github.com/TsukiNi22/xdraft/releases/
 
 ```powershell
 .\install.ps1                 # from the unzipped folder
-.\install.ps1 -Uninstall      # remove it
+.\install.ps1 -Uninstall      # remove the installed files, yours stay
 ```
 
 > [!NOTE]

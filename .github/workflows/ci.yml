@@ -81,7 +81,7 @@ jobs:
       - name: Install, run, uninstall
         shell: pwsh
         run: scripts/smoke_windows.ps1 -Setup "$PWD/dist/xdraft-windows-x64-setup.exe" -Zip "$PWD/dist/xdraft-windows-x64.zip"
-        timeout-minutes: 8
+        timeout-minutes: 12
 
   packages:
     needs: [decide, tests, smoke-windows]

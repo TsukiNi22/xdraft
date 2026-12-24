@@ -35,6 +35,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - The sources of tree-sitter are found by CMake once downloaded
+- Windows: the uninstaller and `install.ps1 -Uninstall` delete only the files they installed, other files of the folder stay; `install.ps1` refuses a folder holding something else
 - `web --lan` pairing: the code is valid 10 minutes for one phone, five wrong tries ban the address for 10 minutes, the code is typed on a pairing page or comes with the app link and its QR code (never in an `https://` URL), a client not paired reads that page only
 
 ## [1.0.0]

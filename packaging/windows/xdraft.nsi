@@ -7,7 +7,7 @@
 ; File Description:
 ;;  Windows installer of xdraft (NSIS): the files of the bundle, Start menu, the folder added to the PATH of the
 ;;  machine, Add or remove programs, uninstaller
-;;  makensis -DVERSION=x.y.z -DSOURCE=<bundle folder> -DOUTFILE=<setup.exe> packaging/windows/xdraft.nsi
+;;  makensis -DVERSION=x.y.z -DSOURCE=<bundle folder> -DFILES=<list.nsh> -DOUTFILE=<setup.exe> packaging/windows/xdraft.nsi
 
 Unicode true
 SetCompressor /SOLID lzma
@@ -18,6 +18,9 @@ SetCompressorDictSize 64
 !endif
 !ifndef SOURCE
     !error "SOURCE (folder of the bundle: xdraft.exe and its dll) is required"
+!endif
+!ifndef FILES
+    !error "FILES (what the uninstaller removes, written by scripts/bundle_windows.sh) is required"
 !endif
 !ifndef OUTFILE
     !define OUTFILE "xdraft-windows-x64-setup.exe"
@@ -83,7 +86,7 @@ Function un.onInit
 FunctionEnd
 
 Section "xdraft"
-    ; The uninstaller removes the whole folder: never one that holds something else
+    ; A folder of its own or an update: never mixed with files of something else
     ${DirState} "$INSTDIR" $0
     ${If} $0 == 1
     ${AndIfNot} ${FileExists} "$INSTDIR\xdraft.exe"
@@ -128,8 +131,14 @@ Section "Uninstall"
     nsExec::ExecToLog `powershell -NoProfile -Command "${READ_PATH}; ${WRITE_PATH} ($$p -join ';')"`
     Pop $0
     SendMessage ${HWND_BROADCAST} ${WM_WININICHANGE} 0 "STR:Environment" /TIMEOUT=5000
-    RMDir /r "$SMPROGRAMS\xdraft"
-    RMDir /r "$INSTDIR"
+    Delete "$SMPROGRAMS\xdraft\xdraft.lnk"
+    Delete "$SMPROGRAMS\xdraft\Uninstall xdraft.lnk"
+    RMDir "$SMPROGRAMS\xdraft"
+    ; Only what was installed, never "RMDir /r": the folder was chosen by the user and may hold other files
+    Delete "$INSTDIR\xdraft.ico"
+    !include "${FILES}"
+    Delete "$INSTDIR\uninstall.exe"
+    RMDir "$INSTDIR"
     DeleteRegKey HKLM "${UNINSTALL_KEY}"
     DeleteRegKey HKLM "Software\xdraft"
     ; the settings, the trust of the scripts and the tokens stay in the folders of the user

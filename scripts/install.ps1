@@ -19,14 +19,32 @@ $ErrorActionPreference = "Stop"
 
 function Say([string]$Text) { Write-Host "xdraft " -ForegroundColor Green -NoNewline; Write-Host $Text }
 $StartMenu = Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs\xdraft"
+$List = Join-Path $Prefix "installed.txt"   # the files copied there: all the removal deletes
 
 # ===== Uninstall =====
 if ($Uninstall) {
-    # Only a folder holding the program is removed
+    # Only a folder holding the program is taken
     if (-not (Test-Path (Join-Path $Prefix "xdraft.exe"))) { throw "no xdraft.exe in $Prefix" }
     Get-Process xdraft -ErrorAction SilentlyContinue | Stop-Process -Force
-    Remove-Item -Recurse -Force $Prefix
     Remove-Item -Recurse -Force $StartMenu -ErrorAction SilentlyContinue
+    # Only the listed files, then their folders when nothing else is in them: -Prefix may hold other files
+    if (Test-Path -LiteralPath $List) {
+        $files = @(Get-Content -LiteralPath $List -Encoding UTF8)
+        foreach ($file in $files) { Remove-Item -LiteralPath (Join-Path $Prefix $file) -Force -ErrorAction SilentlyContinue }
+        Remove-Item -LiteralPath $List -Force
+        $folders = foreach ($file in $files) {
+            for ($parent = Split-Path -Parent $file; $parent; $parent = Split-Path -Parent $parent) { $parent }
+        }
+        $deepest = @($folders | Sort-Object -Unique -Descending | ForEach-Object { Join-Path $Prefix $_ }) + $Prefix
+        foreach ($folder in $deepest) {
+            # The current folder of a terminal cannot be removed: left empty, the rest goes on
+            if ((Test-Path -LiteralPath $folder) -and -not (Get-ChildItem -LiteralPath $folder -Force)) {
+                Remove-Item -LiteralPath $folder -Force -ErrorAction SilentlyContinue
+            }
+        }
+    } else {
+        Say "no list of installed files in ${Prefix}: nothing deleted there"
+    }
     $path = [Environment]::GetEnvironmentVariable("Path", "User") -split ";" | Where-Object { $_ -and $_ -ne $Prefix }
     [Environment]::SetEnvironmentVariable("Path", ($path -join ";"), "User")
     Say "removed (the settings stay in your user folders)"
@@ -34,6 +52,11 @@ if ($Uninstall) {
 }
 
 # ===== Files =====
+# A folder of its own or an update: never mixed with files of something else
+if ((Test-Path -LiteralPath $Prefix) -and (Get-ChildItem -LiteralPath $Prefix -Force) -and -not (Test-Path -LiteralPath (Join-Path $Prefix "xdraft.exe"))) {
+    Say "$Prefix is not empty: choose a folder of its own"
+    exit 2
+}
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 if (-not $Zip -and (Test-Path (Join-Path $here "xdraft.exe"))) {
     $source = $here                     # run from the extracted zip
@@ -55,6 +78,12 @@ if (-not $Zip -and (Test-Path (Join-Path $here "xdraft.exe"))) {
 Get-Process xdraft -ErrorAction SilentlyContinue | Stop-Process -Force
 New-Item -ItemType Directory -Force $Prefix | Out-Null
 Copy-Item -Recurse -Force (Join-Path $source "*") $Prefix
+Push-Location -LiteralPath $source
+$files = @(Get-ChildItem -Recurse -File | Resolve-Path -Relative | ForEach-Object { $_ -replace '^\.\\', '' })
+Pop-Location
+# The files of an older version stay listed, so the removal takes them too
+if (Test-Path -LiteralPath $List) { $files += @(Get-Content -LiteralPath $List -Encoding UTF8) }
+$files | Where-Object { $_ -ne "installed.txt" } | Sort-Object -Unique | Set-Content -LiteralPath $List -Encoding UTF8
 Say "files in $Prefix"
 
 # ===== PATH =====
