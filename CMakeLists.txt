@@ -201,10 +201,8 @@ if(XDRAFT_GUI AND TARGET x::ui)
 endif()
 if(WIN32)
     enable_language(RC)
-    target_sources(${TARGET} PRIVATE src/xdraft/platform/windows/xdraft.rc) # UTF-8 code page
-    set_source_files_properties(src/xdraft/platform/windows/xdraft.rc
-        PROPERTIES COMPILE_FLAGS "-I ${CMAKE_SOURCE_DIR}/src/xdraft/platform/windows"
-    )
+    configure_file(src/xdraft/platform/windows/xdraft.rc.in xdraft.rc @ONLY) # icon, manifest (UTF-8), version
+    target_sources(${TARGET} PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/xdraft.rc)
 endif()
 
 # =========================
@@ -259,7 +257,7 @@ if(TARGET ${TARGET}_gui)
     x_build_types(${TARGET}_gui)
 endif()
 if(WIN32)
-    target_link_options(${TARGET} PRIVATE -static-libgcc -static-libstdc++ -static)
+    target_link_options(${TARGET} PRIVATE -static-libgcc -static-libstdc++) # Qt stays in its dll, shipped next to the .exe
 endif()
 
 # =========================
