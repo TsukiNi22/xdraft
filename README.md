@@ -45,7 +45,7 @@ Build requirements (only needed for the [Quick Setup 1](#quick-setup---1-all)):
 | CMake | 3.20 | `cmake` | `cmake` |
 | Git | 2 | `git` | `git` |
 | libutils | 5.0 | `libutils` | from sources |
-| libx | 0.7 | `libx` | from sources |
+| libx | 0.8 | `libx` | from sources |
 | OpenSSL | 3.0 | `openssl-devel` | `libssl-dev` |
 | nlohmann/json | 3 | `json-devel` | `nlohmann-json3-dev` |
 | toml++ | 3 | `tomlplusplus-devel` | `libtomlplusplus-dev` |
@@ -105,6 +105,7 @@ wget -qO- https://raw.githubusercontent.com/TsukiNi22/xdraft/main/setup.sh | bas
 | -------- | ------ |
 | `--install` | install `xdraft` after adding its repository |
 | `--no-sudo` | run as root without `sudo` |
+| `--pre` | the pre-release package (`xdraft-pre`) |
 
 ## Windows
 
@@ -129,11 +130,17 @@ Download from the [latest release](https://github.com/TsukiNi22/xdraft/releases/
 **Limits:** C++ is scanned with tree-sitter only (no libclang). Script rules need `python` on the `PATH`.
 
 **Cross build from Linux:** MinGW-w64 toolchain, `mingw64-libx*` and the `mingw64-` packages of the [dependencies](#dependencies).
+The zip and the setup come from the scripts of a libx checkout (`mingw32-nsis`, `mingw64-qt6-qtsvg`).
 
 ```bash
-cmake -S . -B build-win -DCMAKE_TOOLCHAIN_FILE=cmake/toolchain/mingw-w64.cmake -DCMAKE_BUILD_TYPE=Optimized
-cmake --build build-win --parallel 4
-scripts/bundle_windows.sh --installer   # dist/: zip and setup, needs mingw64-qt6-qtsvg and mingw32-nsis
+LIBX=../libx
+cmake -S . -B build-windows -DCMAKE_TOOLCHAIN_FILE=cmake/toolchain/mingw-w64.cmake -DCMAKE_BUILD_TYPE=Optimized \
+    -DXDRAFT_LIBCLANG=OFF -DCMAKE_RUNTIME_OUTPUT_DIRECTORY=$PWD/build-windows
+cmake --build build-windows --parallel 4
+bash $LIBX/ci/scripts/bundle-windows.sh build-windows/xdraft.exe dist/xdraft-windows-x64.zip \
+    packs LICENSE THIRD_PARTY_NOTICES.md build-windows/licenses scripts/install.ps1
+bash $LIBX/ci/scripts/make-setup.sh --name xdraft --license LICENSE --icon src/xdraft/platform/windows/xdraft.ico \
+    --shortcut 'xdraft|gui' --path dist/xdraft-windows-x64.zip
 ```
 
 ## Usage

@@ -30,9 +30,9 @@ endif()
 # Requirement
 # =========================
 find_package(utils 5.0.0 CONFIG REQUIRED) # Check utils dependencies existance
-find_package(libx 0.7 CONFIG REQUIRED COMPONENTS app design security net web mcp term) # xsuite library
+find_package(libx 0.8 CONFIG REQUIRED COMPONENTS app design security net web mcp term) # xsuite library
 if(XDRAFT_GUI)
-    find_package(libx 0.7 CONFIG QUIET OPTIONAL_COMPONENTS ui) # Qt6 widgets of the node editor
+    find_package(libx 0.8 CONFIG QUIET OPTIONAL_COMPONENTS ui) # Qt6 widgets of the node editor
     if(NOT TARGET x::ui)
         message(STATUS "x::ui not found: xdraft is built without the Qt editor")
     endif()
@@ -200,9 +200,12 @@ if(XDRAFT_GUI AND TARGET x::ui)
     add_library(${TARGET}_gui STATIC ${SRC_GUI})
 endif()
 if(WIN32)
-    enable_language(RC)
-    configure_file(src/xdraft/platform/windows/xdraft.rc.in xdraft.rc @ONLY) # icon, manifest (UTF-8), version
-    target_sources(${TARGET} PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/xdraft.rc)
+    include(${libx_CMAKE_DIR}/XWindows.cmake)
+    x_windows_resources(${TARGET} # icon, manifest (UTF-8), version
+        ICON src/xdraft/platform/windows/xdraft.ico
+        DESCRIPTION "Design, check and map the architecture of a project"
+        COPYRIGHT "Copyright (c) 2026 TsukiNi"
+    )
 endif()
 
 # =========================
@@ -346,3 +349,11 @@ x_package(NAME ${TARGET} SUMMARY "Architecture designer: model, checks, editors 
     ARCH ${XDRAFT_ARCH}
 )
 x_packaging_end()
+
+# setup.sh of the package mirror: the template of libx, written in the sources
+include(${libx_CMAKE_DIR}/XSetup.cmake)
+x_setup_script(
+    NAME ${TARGET}
+    URL https://tsukini22.github.io/${TARGET}
+    OUTPUT setup.sh
+)

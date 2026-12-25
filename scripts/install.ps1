@@ -79,11 +79,24 @@ Get-Process xdraft -ErrorAction SilentlyContinue | Stop-Process -Force
 New-Item -ItemType Directory -Force $Prefix | Out-Null
 Copy-Item -Recurse -Force (Join-Path $source "*") $Prefix
 Push-Location -LiteralPath $source
-$files = @(Get-ChildItem -Recurse -File | Resolve-Path -Relative | ForEach-Object { $_ -replace '^\.\\', '' })
+$files = @(Get-ChildItem -Recurse -File | Resolve-Path -Relative | ForEach-Object { $_ -replace '^\.\\', '' } |
+    Where-Object { $_ -ne "installed.txt" })
 Pop-Location
-# The files of an older version stay listed, so the removal takes them too
-if (Test-Path -LiteralPath $List) { $files += @(Get-Content -LiteralPath $List -Encoding UTF8) }
-$files | Where-Object { $_ -ne "installed.txt" } | Sort-Object -Unique | Set-Content -LiteralPath $List -Encoding UTF8
+# What an older version installed and this one no longer has, then its folders left empty; nothing else
+if (Test-Path -LiteralPath $List) {
+    foreach ($file in @(Get-Content -LiteralPath $List -Encoding UTF8)) {
+        if (-not $file -or $files -contains $file) { continue }
+        if ([IO.Path]::IsPathRooted($file) -or ($file -split "[\\/]") -contains "..") { continue }
+        Remove-Item -LiteralPath (Join-Path $Prefix $file) -Force -ErrorAction SilentlyContinue
+        for ($parent = Split-Path -Parent $file; $parent; $parent = Split-Path -Parent $parent) {
+            $path = Join-Path $Prefix $parent
+            if ((Test-Path -LiteralPath $path) -and -not (Get-ChildItem -LiteralPath $path -Force)) {
+                Remove-Item -LiteralPath $path -Force
+            }
+        }
+    }
+}
+$files | Sort-Object -Unique | Set-Content -LiteralPath $List -Encoding UTF8
 Say "files in $Prefix"
 
 # ===== PATH =====

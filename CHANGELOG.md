@@ -23,14 +23,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `web --lan`: a new device also needs a yes on the terminal of the computer (name and address shown, `y/N`, no by default, refused after 60 s or without a terminal); a device accepted once only needs the code; `--no-confirm` turns the question off
 - Android application around the web editor, with touch editing of the canvas
 - Windows: resource and manifest (UTF-8, long paths), UTF-8 console
-- Windows: `setup.exe`, `install.ps1` and a zip with every DLL and licence
+- Windows: `setup.exe`, `install.ps1` and a zip with every DLL and licence; an update removes the files the new version no longer has
 - CI: the Windows zip and setup run on Windows before anything is published
 - Packaging: RPM, DEB, Arch and Windows files, `setup.sh`, bash / zsh / fish completions, desktop entry, third-party notices
 - CI from the libx workflows: style, tests, packages, Android application, release, documentation
 - HTML documentation and project graph
 
 ### Changed
-- Requires libx 0.7.0: the wait for Ctrl+C, the count of the wrong tries of a pairing code and the session after a pairing come from it
+- Requires libx 0.8.0: the wait for Ctrl+C, the count of the wrong tries of a pairing code, the session after a pairing and the Windows zip and setup come from it
+- DEB and Arch packages are built in their own distribution, and every package is installed in a clean container before it is published
 - The pairing page sends the code the Android application hands it; a pairing leaves the link of the start usable
 
 ### Fixed
