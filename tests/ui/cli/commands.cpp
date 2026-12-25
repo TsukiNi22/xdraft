@@ -25,13 +25,13 @@ File Description:
 #include <sstream>
 
 // One command line, run in the sandbox of the project
-struct Run {
+struct Ran {
     int code = 0;
     std::string output;
     std::string errors;
 };
 
-static Run run(const xdraft::test::Project& project, const std::vector<std::string>& words, const std::string& typed = "")
+static Ran run(const xdraft::test::Project& project, const std::vector<std::string>& words, const std::string& typed = "")
 {
     std::vector<std::string> argv = {"xdraft"};
     std::istringstream input(typed);
@@ -79,7 +79,7 @@ TEST(Commands, AskForALocalYesUnlessToldNot)
 TEST(Commands, CreateAProject)
 {
     const xdraft::test::Project project;
-    const Run created = run(project, {"new", "app", "--packs", "object,functional"});
+    const Ran created = run(project, {"new", "app", "--packs", "object,functional"});
 
     EXPECT_EQ(created.code, 0);
     EXPECT_TRUE(std::filesystem::is_regular_file(project.sandbox.path("app") / "app.xdraft" / "project.toml"));
@@ -130,7 +130,7 @@ TEST(Commands, FailTheCheckOnAnError)
     (void)run(project, {"add", "A", "class"});
     EXPECT_EQ(run(project, {"check"}).code, 0);
     (void)run(project, {"link", "A", "inherits", "A"});
-    const Run checked = run(project, {"check"});
+    const Ran checked = run(project, {"check"});
     EXPECT_EQ(checked.code, 1);
     EXPECT_TRUE(has(checked.output, "inheritance-cycle"));
 }
