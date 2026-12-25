@@ -54,8 +54,8 @@ What the unit tests cannot cover. Run on a scratch project.
 3. A wrong code five times: the code changes and the phone is refused for 10 minutes. A used code is refused. After 10 minutes a new code is shown.
 4. Build the application (`build_apk.sh android/app.conf` of the libx shell), scan the QR code: it pairs with nothing typed.
 5. After that pairing, the terminal shows a new QR code, link and code.
-   On a second phone, the old QR code leads to the pairing page; the new code works there.
-6. In the application: drag boxes, pan, pinch to zoom; an export shows its text and `Copy` copies it.
+6. A second phone with the old QR code gets the pairing page; the new code works there.
+7. In the application: drag boxes, pan, pinch to zoom; an export shows its text and `Copy` copies it.
 
 ## Windows
 1. Window, browser and command line behave as on Linux.
