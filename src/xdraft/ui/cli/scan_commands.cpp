@@ -23,6 +23,7 @@ File Description:
 #define _Attribute
 #define _Exception
 #include <utils/utils.hpp>
+#include "xdraft/core/model/outline.hpp"
 #include "xdraft/core/scan/Scanner.hpp"
 #include "xdraft/core/model/diff.hpp"
 #include "xdraft/ui/cli/commands.hpp"
