@@ -29,12 +29,14 @@ jobs:
       mingw-dependencies: mingw64-libx mingw64-libx-db json-devel tomlplusplus-devel mingw64-openssl mingw64-qt6-qtbase python3
 
   # Linux: RPM, DEB and Arch, each installed in a clean container. Windows: MinGW packages, zip with every DLL and
-  # setup.exe, installed, run and uninstalled on a real Windows. Nothing is published when one of them fails
+  # setup.exe, installed, run and uninstalled on a real Windows. Nothing is published when one of them fails.
+  # [packages] in the commit message builds and tests them all and the APK, nothing is published
   packages:
     needs: [decide, tests]
-    if: needs.decide.outputs.build == 'true'
+    if: needs.decide.outputs.build == 'true' || contains(github.event.head_commit.message, '[packages]')
     uses: TsukiNi22/libx/.github/workflows/x-packages.yml@v0.8.0
     with:
+      publish: ${{ needs.decide.outputs.build == 'true' }}
       stable: ${{ needs.decide.outputs.stable }}
       stable-option: XDRAFT_STABLE_RELEASE
       dependencies: libx libx-ui-dev json-devel tomlplusplus-devel openssl-devel python3
@@ -102,7 +104,7 @@ jobs:
   # Signed with the key of the repository: without it no APK is built, an update signed by another key is refused
   android:
     needs: [decide, packages]
-    if: needs.decide.outputs.build == 'true'
+    if: needs.decide.outputs.build == 'true' || contains(github.event.head_commit.message, '[packages]')
     runs-on: ubuntu-latest
     env:
       KEYSTORE: ${{ secrets.XDRAFT_ANDROID_KEYSTORE }}

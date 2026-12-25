@@ -177,6 +177,7 @@ What needs a screen, a phone or an AI client: [manual tests](docs/dev/MANUAL-TES
 ## Workflows/Release
 ### Workflows
 - `ci.yml`: style, tests, packages, Windows setup test, Android application, release, documentation
+- `[packages]` in the head commit message: packages and application built and tested, nothing published
 
 ### Pre-Release (unstable)
 Tag `vX.Y.Z-pre`.
