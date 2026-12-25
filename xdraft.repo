@@ -1,0 +1,6 @@
+[xdraft]
+name=xdraft repository
+baseurl=https://tsukini22.github.io/xdraft/fedora/$releasever/$basearch
+enabled=1
+gpgcheck=1
+gpgkey=https://tsukini22.github.io/xdraft/RPM-GPG-KEY-tsukini
