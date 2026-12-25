@@ -22,7 +22,6 @@ File Description:
 #include "xdraft/ui/web/Lan.hpp"
 #include "xdraft/ui/web/run.hpp"
 #include <x/term/tui/terminal/ITerminal.hpp>
-#include <x/app/process/stop.hpp>
 #include <x/app/paths/Paths.hpp>
 #include <x/net/http/Access.hpp>
 #include <x/net/http/Server.hpp>
@@ -32,61 +31,21 @@ File Description:
 #include <x/net/loop/Loop.hpp>
 #include <x/term/console.hpp>
 #include <functional>
+#include <optional>
 #include <chrono>
 #include <memory>
 #include <string>
-#include <cctype>
 
 static constexpr std::chrono::minutes TICKET_LIFE{10}; // the link is opened by hand
-static constexpr std::chrono::milliseconds KEY_WAIT{100}; // then the stop and the time left are looked at
 
-// The line typed at the question: y or yes then Enter accepts, anything else refuses
-static xdraft::web::Answer read_answer(x::term::RawConsole& console, const std::chrono::seconds limit)
-{
-    const std::chrono::steady_clock::time_point end = std::chrono::steady_clock::now() + limit;
-    std::string typed;
-    std::string line;
-
-    while (std::chrono::steady_clock::now() < end) {
-        if (x::app::wait_stop(std::chrono::milliseconds(0))) return xdraft::web::Answer::No; // the editor is stopping
-        typed.clear();
-        if (!console.read(typed, KEY_WAIT)) return xdraft::web::Answer::No; // the input ended
-        for (const char key: typed) {
-            if (key == '\r' || key == '\n') return line == "y" || line == "yes" ? xdraft::web::Answer::Yes : xdraft::web::Answer::No;
-            if (key == '\x03') { // Ctrl+C is no signal in raw mode
-                x::app::request_stop();
-                return xdraft::web::Answer::No;
-            }
-            if ((key == '\x7f' || key == '\b') && !line.empty()) {
-                line.pop_back();
-                console.write("\b \b");
-            } else if (std::isprint(static_cast<unsigned char>(key))) {
-                line += static_cast<char>(std::tolower(static_cast<unsigned char>(key)));
-                console.write(std::string_view(&key, 1));
-            }
-        }
-    }
-    return xdraft::web::Answer::Silent;
-}
-
+// No answer in time, or no terminal any more: Silent. Ctrl+C there stops the editor
 static xdraft::web::Answer ask_terminal(const xdraft::web::Newcomer& device, const std::chrono::seconds limit)
 {
-    x::term::RawConsole console;
-    std::string before;
+    const std::optional<bool> answer = x::term::ask_yes(device.name + " at " + device.address
+        + " gave the code. Accept this new device? (" + std::to_string(limit.count()) + " s)", limit);
 
-    // What was typed before the question never answers it
-    do {
-        before.clear();
-        if (!console.read(before, std::chrono::milliseconds(0))) return xdraft::web::Answer::No;
-    } while (!before.empty());
-
-    console.write("\r\n" + device.name + " at " + device.address + " gave the code. Accept this new device? [y/N] ("
-        + std::to_string(limit.count()) + " s) ");
-
-    const xdraft::web::Answer answer = read_answer(console, limit);
-
-    console.write(answer == xdraft::web::Answer::Yes ? "\r\naccepted\r\n" : "\r\nrefused\r\n");
-    return answer;
+    if (!answer) return xdraft::web::Answer::Silent;
+    return *answer ? xdraft::web::Answer::Yes : xdraft::web::Answer::No;
 }
 
 int xdraft::web::run_editor(const std::filesystem::path& project, const std::filesystem::path& trustFile, const std::uint16_t port,

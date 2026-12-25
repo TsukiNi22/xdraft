@@ -35,18 +35,6 @@ File Description:
 #include <iostream>
 
 #ifdef XDRAFT_GUI
-    // A window can be shown: Windows always has a desktop
-    static bool has_display(void)
-    {
-        #ifdef _WIN32
-            return true;
-        #else
-            const x::app::Environment environment = x::app::process_environment();
-
-            return environment("WAYLAND_DISPLAY").has_value() || environment("DISPLAY").has_value();
-        #endif
-    }
-
     // The window also starts with no project: one is opened or made from it
     static std::filesystem::path window_project(const xdraft::cli::Session& session)
     {
@@ -83,9 +71,9 @@ void xdraft::App::openEditor_(void)
         return;
     }
     #ifdef XDRAFT_GUI
-        if (asked == x::app::Interface::Gui && !has_display())
+        if (asked == x::app::Interface::Gui && !x::app::has_display())
             throw utils::exception::ErrorException(utils::exception::InternalCode::InvalidAction, "no display to open a window on");
-        if (asked == x::app::Interface::Gui || (asked == x::app::Interface::Auto && has_display())) {
+        if (asked == x::app::Interface::Gui || (asked == x::app::Interface::Auto && x::app::has_display())) {
             this->_code = xdraft::gui::run_editor(window_project(session), session.trustFile);
             return;
         }

@@ -348,7 +348,15 @@ TEST_F(WebLan, AsksNothingOfAnAcceptedDevice)
     const std::string cookie = device_cookie_of(this->answer_of(this->_lan));
 
     this->_answer = xdraft::web::Answer::No;
-    EXPECT_EQ(this->answer_of(this->_lan, cookie).status, 200);
+    const x::net::Response again = this->answer_of(this->_lan, cookie);
+    EXPECT_EQ(again.status, 200);
+    EXPECT_EQ(this->_asked.size(), 1U);
+
+    // A new secret goes with each login by the code, and it stays accepted
+    const std::string renewed = device_cookie_of(again);
+    EXPECT_NE(renewed, "");
+    EXPECT_NE(renewed, cookie);
+    EXPECT_EQ(this->answer_of(this->_lan, renewed).status, 200);
     EXPECT_EQ(this->_asked.size(), 1U);
 
     // The device alone opens nothing: the code is still needed

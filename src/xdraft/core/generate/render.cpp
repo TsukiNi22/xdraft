@@ -23,6 +23,7 @@ File Description:
 #define _Exception
 #include <utils/utils.hpp>
 #include "xdraft/core/generate/render.hpp"
+#include <x/app/text.hpp>
 #include <algorithm>
 #include <optional>
 #include <cctype>
@@ -65,15 +66,6 @@ static std::optional<Tag> tag_at(std::string_view text, const std::size_t at)
     return tag;
 }
 
-static std::string_view trimmed(std::string_view line)
-{
-    static constexpr std::string_view SPACES = " \t\r\n";
-    const std::size_t first = line.find_first_not_of(SPACES);
-
-    if (first == std::string_view::npos) return "";
-    return line.substr(first, line.find_last_not_of(SPACES) - first + 1);
-}
-
 // Adds a tag or a text to the block open, opens and closes the blocks
 static void add_tag(std::vector<std::vector<Piece>*>& open, std::vector<std::string>& keys, const Tag& tag, const Output& out)
 {
@@ -96,7 +88,7 @@ static void add_tag(std::vector<std::vector<Piece>*>& open, std::vector<std::str
 static void add_line(std::vector<std::vector<Piece>*>& open, std::vector<std::string>& keys, std::string_view line,
     const Output& out)
 {
-    const std::string_view alone = trimmed(line);
+    const std::string_view alone = x::app::trim(line);
     const std::optional<Tag> only = alone.empty() ? std::nullopt : tag_at(alone, 0);
     std::size_t done = 0;
 
