@@ -42,19 +42,27 @@ What the unit tests cannot cover. Run on a scratch project.
 3. `xdraft export mermaid --github owner/repository:docs/design.mmd` on a scratch repository, with `gh` signed in: asked first, one commit; again: the file is replaced.
 
 ## Phone and Android
-1. `xdraft web --lan`: a phone of the network opens the address, accepts the certificate, types the code on the pairing page, reads "Confirm on the PC"; the terminal shows its kind and address; `y` then Enter: it gets the editor. A new code typed on the same phone asks nothing.
-   With a second phone: `n` or only Enter refuses it, 60 s without an answer too; Ctrl+C at the question stops the program. Started without a terminal (`< /dev/null`) a new phone is refused with a message; `--no-confirm` asks nothing.
-2. A wrong code five times: the code changes and the phone is refused for 10 minutes. A used code is refused. After 10 minutes a new code is shown.
-3. Build the application (`build_apk.sh android/app.conf` of the libx shell), scan the QR code: it pairs with nothing typed.
-4. After that pairing, a new QR code, link and code are on the terminal; on a second phone the old QR code leads to the pairing page, where typing the new code works.
-5. In the application: drag boxes, pan, pinch to zoom; an export shows its text and `Copy` copies it.
+1. `xdraft web --lan`, a phone of the network:
+   - It opens the address, accepts the certificate, types the code and reads "Confirm on the PC".
+   - The terminal shows its kind and address. `y` then Enter gives it the editor.
+   - A new code typed on the same phone asks nothing.
+   - Second phone: `n`, only Enter or 60 s without an answer refuses it.
+   - Ctrl+C at the question stops the program.
+   - Without a terminal (`< /dev/null`), a new phone is refused with a message.
+   - With `--no-confirm`, nothing is asked.
+2. From an address outside the local network and the tailnet, the page of `web --lan` gets no answer.
+3. A wrong code five times: the code changes and the phone is refused for 10 minutes. A used code is refused. After 10 minutes a new code is shown.
+4. Build the application (`build_apk.sh android/app.conf` of the libx shell), scan the QR code: it pairs with nothing typed.
+5. After that pairing, the terminal shows a new QR code, link and code.
+   On a second phone, the old QR code leads to the pairing page; the new code works there.
+6. In the application: drag boxes, pan, pinch to zoom; an export shows its text and `Copy` copies it.
 
 ## Windows
-1. Build with the MinGW toolchain and run: a project in a folder with accents and a long path opens and saves.
-2. Window, browser and command line behave as on Linux.
+1. Window, browser and command line behave as on Linux.
+2. `setup.exe` by double click: the Start menu entry opens the window.
+3. `web --lan` there: Ctrl+C at the y/N question stops the program and gives the console back.
 
 ## Packages
-1. Install the RPM and the DEB built by `package_release`: `xdraft paths` finds the packs, completion works, the desktop entry opens the window.
-2. Unpack the Windows archive anywhere: `xdraft.exe` finds `packs` beside it.
-3. On a clean Fedora and a clean Debian: `setup.sh --install` adds the repository and installs.
-4. Open `docs/index.html` and `docs/graph.html` in a browser: both themes, both languages, phone width.
+1. RPM, DEB and Arch package on a desktop: the desktop entry opens the window, Tab completes `xdraft`.
+2. On a clean Fedora, Debian and Arch: `setup.sh --install` adds the repository and installs.
+3. Open `docs/index.html` and `docs/graph.html` in a browser: both themes, both languages, phone width.

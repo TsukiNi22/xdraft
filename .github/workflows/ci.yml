@@ -88,6 +88,11 @@ jobs:
         & (Join-Path $env:SMOKE_FOLDER 'install.ps1') -Prefix $prefix
         $null = & (Join-Path $prefix 'xdraft.exe') --version
         if ($LASTEXITCODE -ne 0) { throw "the copy of install.ps1 does not start ($LASTEXITCODE)" }
+        # An update removes what the former version installed and the new one does not have
+        Set-Content -Path (Join-Path $prefix 'former.txt') -Value 'former'
+        Add-Content -Path (Join-Path $prefix 'installed.txt') -Value 'former.txt' -Encoding UTF8
+        & (Join-Path $env:SMOKE_FOLDER 'install.ps1') -Prefix $prefix
+        if (Test-Path (Join-Path $prefix 'former.txt')) { throw 'the update keeps a file of the former version' }
         & (Join-Path $env:SMOKE_FOLDER 'install.ps1') -Prefix $prefix -Uninstall
         if (Test-Path $prefix) { throw "left after install.ps1 -Uninstall: $prefix" }
         Remove-Item -Recurse -Force $work
