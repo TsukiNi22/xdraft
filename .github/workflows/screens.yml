@@ -3,6 +3,10 @@ name: Screens
 # Pictures of every view of the window, the web editor and the terminal editor, to look at them: run by hand
 on:
   workflow_dispatch:
+    inputs:
+      source:
+        description: commit to picture, with the scripts of this branch (empty = this branch)
+        default: ''
 
 permissions:
   contents: read
@@ -24,6 +28,13 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v5
 
+      - name: Checkout the commit to picture
+        if: inputs.source != ''
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.source }}
+          path: .source
+
       - name: Checkout the CI scripts of libx
         uses: actions/checkout@v5
         with:
@@ -43,9 +54,11 @@ jobs:
       - name: Build
         run: |
           set -euo pipefail
-          cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug
+          source=$PWD
+          if [[ -d .source ]]; then source=$PWD/.source; fi
+          cmake -S "$source" -B build -DCMAKE_BUILD_TYPE=Debug
           cmake --build build --target xdraft --parallel "$(nproc)"
-          program=$(find "$PWD" -maxdepth 2 -type f -name xdraft -perm -u+x | head -n 1)
+          program=$(find "$source" "$PWD/build" -maxdepth 1 -type f -name xdraft -perm -u+x | head -n 1)
           echo "PROGRAM=$program" >> "$GITHUB_ENV"
 
       - name: Demo project
