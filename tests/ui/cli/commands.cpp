@@ -186,7 +186,7 @@ TEST(Commands, ScanAProjectAndAcceptItsGaps)
     std::filesystem::create_directories(project.sandbox.path("code") / "app");
     std::ofstream(project.sandbox.path("code") / "app" / "models.py", std::ios::binary) << "class Item:\n    pass\n";
 
-    EXPECT_NE(run(project, {"gaps"}).code, 0); // nothing was scanned yet
+    EXPECT_CODE(run(project, {"gaps"}), InvalidAction); // nothing was scanned yet
     EXPECT_TRUE(has(run(project, {"link-project", project.sandbox.path("code").string()}).output, "pack enabled: python"));
     EXPECT_TRUE(has(run(project, {"scan"}).output, "1 file(s)"));
     EXPECT_TRUE(has(run(project, {"gaps"}).output, "not_in_design:app/Item"));
@@ -194,7 +194,7 @@ TEST(Commands, ScanAProjectAndAcceptItsGaps)
     EXPECT_TRUE(project.workspace().project().design.contains("app/Item"));
     EXPECT_TRUE(has(run(project, {"gaps"}).output, "no gap"));
     EXPECT_EQ(run(project, {"link-project", "--forget"}).code, 0);
-    EXPECT_NE(run(project, {"scan"}).code, 0);
+    EXPECT_CODE(run(project, {"scan"}), InvalidAction);
 }
 
 TEST(Commands, ExportTheDesign)
@@ -205,8 +205,8 @@ TEST(Commands, ExportTheDesign)
     EXPECT_TRUE(has(run(project, {"export", "tree"}).output, "class Store"));
     EXPECT_EQ(run(project, {"export", "svg", "design.svg"}).code, 0);
     EXPECT_TRUE(std::filesystem::is_regular_file(project.sandbox.path("design.svg")));
-    EXPECT_NE(run(project, {"export", "pdf"}).code, 0);
-    EXPECT_NE(run(project, {"export", "png", "design.png"}).code, 0); // no picture without Qt
+    EXPECT_CODE(run(project, {"export", "pdf"}), InvalidArgument);
+    EXPECT_CODE(run(project, {"export", "png", "design.png"}), InvalidAction); // no picture without Qt
 }
 
 TEST(Commands, GenerateTheSkeleton)
