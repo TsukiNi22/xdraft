@@ -40,7 +40,7 @@ static std::string repeated(const std::string& text, const std::size_t count)
 TEST(Render, PutsTheValuesAndRepeatsTheBlocks)
 {
     const xdraft::model::Value context = {{"name", "a"},
-        {"list", {{{"item", "x"}, {"sep", true}}, {{"item", "y"}, {"sep", false}}}}}};
+        {"list", {{{"item", "x"}, {"sep", true}}, {{"item", "y"}, {"sep", false}}}}};
 
     EXPECT_EQ(rendered("{{name}}:{{#list}}{{item}}{{#sep}},{{/sep}}{{/list}}", context), "a:x,y");
 }

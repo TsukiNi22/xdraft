@@ -17,8 +17,8 @@ File Description:
 ##  Elements and configuration to and from values (TOML files, operations, MCP, web)
 \**************************************************************/
 
-#ifndef CODEC_H
-    #define CODEC_H
+#ifndef MODEL_CODEC_H
+    #define MODEL_CODEC_H
 
     //----------------------------------------------------------------//
     /* INCLUDE */
@@ -57,4 +57,4 @@ xdraft::model::McpLevel level_from(std::string_view name); // throws InvalidArgu
 
 } // namespace end
 
-#endif /* CODEC_H */
+#endif /* MODEL_CODEC_H */

@@ -17,8 +17,8 @@ File Description:
 ##  The terminal editor on the terminal of this process
 \**************************************************************/
 
-#ifndef RUN_H
-    #define RUN_H
+#ifndef TTY_RUN_H
+    #define TTY_RUN_H
 
     //----------------------------------------------------------------//
     /* INCLUDE */
@@ -35,4 +35,4 @@ int run_editor(const std::filesystem::path& project, const std::filesystem::path
 
 } // namespace end
 
-#endif /* RUN_H */
+#endif /* TTY_RUN_H */

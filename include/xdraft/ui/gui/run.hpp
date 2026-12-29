@@ -17,8 +17,8 @@ File Description:
 ##  Entry of the Qt editor
 \**************************************************************/
 
-#ifndef RUN_H
-    #define RUN_H
+#ifndef GUI_RUN_H
+    #define GUI_RUN_H
 
     //----------------------------------------------------------------//
     /* INCLUDE */
@@ -38,4 +38,4 @@ _nodiscard int run_editor(const std::filesystem::path& project, const std::files
 
 } // namespace end
 
-#endif /* RUN_H */
+#endif /* GUI_RUN_H */

@@ -19,8 +19,8 @@ File Description:
 
 //@
 
-#ifndef IPARSER_H
-    #define IPARSER_H
+#ifndef SCAN_IPARSER_H
+    #define SCAN_IPARSER_H
 
     //----------------------------------------------------------------//
     /* INCLUDE */
@@ -50,4 +50,4 @@ class IParser {
 
 } // namespace end
 
-#endif /* IPARSER_H */
+#endif /* SCAN_IPARSER_H */
