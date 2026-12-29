@@ -28,13 +28,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Packaging: RPM, DEB, Arch and Windows files, `setup.sh`, bash / zsh / fish completions, desktop entry, third-party notices
 - CI from the libx workflows: style, tests, packages, Android application, release, documentation
 - HTML documentation and project graph
+- Canvas of the window and the web page: several elements selected (`Shift`+click, rectangle, `Ctrl+A`), moved by drag or arrows and removed together, zoom buttons and `Ctrl` `+` / `-` / `0`, pinch on a touch screen
+- Canvas: a double click names a new element or renames one on the drawing, an empty drawing has a button that creates the first element
+- Window: the welcome page lists the recent projects, the size of the window is kept
+- Web editor: the state of the connection is shown, it comes back by itself after a cut or a sleep, a resent change is applied once
 
 ### Changed
+- A move on the canvas is an undo step
+- A change made from a dialog opened on an older value is refused instead of overwriting the newer one
+- Web editor: an ended session is said, with a button that reloads the page
 - Requires libx 0.8.0: the wait for Ctrl+C, the count of the wrong tries of a pairing code, the session after a pairing and the Windows zip and setup come from it
 - DEB and Arch packages are built in their own distribution, and every package is installed in a clean container before it is published
 - The pairing page sends the code the Android application hands it; a pairing leaves the link of the start usable
 
 ### Fixed
+- A text refused or not answered stays in its field, in the three editors
+- Terminal editor: long lines and messages are wrapped, a summary too long for its field is never written back shortened
+- A summary of several lines stays one line in the generated files
 - The sources of tree-sitter are found by CMake once downloaded
 - Windows: the uninstaller and `install.ps1 -Uninstall` delete only the files they installed, other files of the folder stay; `install.ps1` refuses a folder holding something else
 - `web --lan` pairing: the code is valid 10 minutes for one phone, five wrong tries ban the address for 10 minutes, the code is typed on a pairing page or comes with the app link and its QR code (never in an `https://` URL), a client not paired reads that page only

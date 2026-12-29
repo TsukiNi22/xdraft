@@ -15,6 +15,8 @@ What the unit tests cannot cover. Run on a scratch project.
 4. Theme switch in light and dark, then restart: the choice is kept.
 5. Accept one proposal and reject another from the window.
 6. The shortcuts listed by the help dialog all work.
+7. Rectangle selection, `Shift`+click, arrows and group drag, then one undo per move; double click to create and rename.
+8. Refuse a name or a rename (one that exists): the typed text stays.
 
 ## Web editor
 1. `xdraft web`: the printed link opens the editor; the same link a second time is refused.
@@ -22,7 +24,10 @@ What the unit tests cannot cover. Run on a scratch project.
 3. Every dialog and every shortcut of the help list works; `Ctrl+Z` in a field undoes the field only.
 4. Edit from a terminal while the page is open: the canvas follows without losing the selection.
 5. Light and dark: both readable, the choice is kept after a restart.
-6. Stop `xdraft web` with `Ctrl+C`: the page says the editor stopped.
+6. Stop `xdraft web` with `Ctrl+C`: the page shows the connection lost and retries. Start it again: the page says the session ended.
+7. Put the computer or the phone to sleep, wake it: the page reconnects by itself, nothing is applied twice.
+8. Open one dialog in two pages, send both: the second is refused and its text stays.
+9. Touch screen: tap selects, a finger pans, two fingers zoom, a selected element is dragged.
 
 ## MCP
 1. Register `xdraft mcp` in an AI client, started in a project folder.
