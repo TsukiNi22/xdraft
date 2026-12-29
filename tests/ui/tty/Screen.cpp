@@ -81,6 +81,21 @@ TEST(Screen, ShowWhatAnEditRefuses)
     enter(screen, "alone");
     EXPECT_NE(screen.message().find("<id> <kind>"), std::string::npos);
     EXPECT_TRUE(workspace.project().design.empty());
+    enter(screen, " class"); // what was typed stays in the field, only the end is added
+    EXPECT_TRUE(workspace.project().design.contains("alone"));
+}
+
+TEST(Screen, KeepASummaryOfSeveralLines)
+{
+    const xdraft::test::Project project;
+    xdraft::model::Workspace workspace = project.workspace();
+    (void)workspace.edit(xdraft::test::add("A", "class"), "test");
+    (void)workspace.edit({{"op", "set"}, {"id", "A"}, {"summary", "one\ntwo"}}, "test");
+    xdraft::tty::Screen screen(workspace, project.sandbox.path("trust.toml"), {});
+
+    action(screen, "summary");
+    enter(screen, "x");
+    EXPECT_EQ(workspace.project().design.at("A").summary, "one\ntwo");
 }
 
 TEST(Screen, ChangeTheTabsAndQuit)

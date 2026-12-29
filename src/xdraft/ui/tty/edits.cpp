@@ -31,6 +31,7 @@ File Description:
 #include <array>
 
 static constexpr std::string_view AUTHOR = "tty";
+static constexpr std::size_t FIELD_LIMIT = 4096; // characters the field of x::term keeps, the rest is dropped
 static constexpr std::array<std::string_view, 9> EDITS = {
     "new", "summary", "member", "member-del", "link", "unlink", "rename", "delete", "redo",
 };
@@ -50,6 +51,12 @@ static std::pair<std::string, std::string> two_words(const std::string& text, co
     return {text.substr(0, space), text.substr(rest, text.find_last_not_of(' ') + 1 - rest)};
 }
 
+static std::size_t characters_of(const std::string& text)
+{
+    // A UTF-8 character has one byte that is not a continuation one
+    return static_cast<std::size_t>(std::ranges::count_if(text, [](const char c) {return (static_cast<unsigned char>(c) & 0xC0) != 0x80;}));
+}
+
 static std::string action_of(const x::term::Event& event)
 {
     for (const std::string_view id: EDITS)
@@ -62,12 +69,37 @@ static std::string action_of(const x::term::Event& event)
 
 void xdraft::tty::Screen::ask_(std::string title, std::string_view initial, std::function<void(const std::string&)> run)
 {
+    this->_asked = title;
     this->_dialog = x::term::Dialog::input(std::move(title), initial);
     this->_accepted = std::move(run);
 }
 
+void xdraft::tty::Screen::answer_(const x::term::Event& event)
+{
+    const x::term::Answer answer = this->_dialog->handle(event);
+
+    if (answer == x::term::Answer::Open) return;
+    const std::string typed = this->_dialog->value();
+    const std::string asked = std::move(this->_asked);
+    // Taken out first: what it runs may open the next dialog
+    const std::function<void(const std::string&)> run = std::move(this->_accepted);
+    this->_dialog.reset();
+    this->_accepted = nullptr;
+    this->_asked.clear();
+    if (answer != x::term::Answer::Accepted || !run) return;
+
+    // A full field may have dropped the end of a paste: nothing is applied
+    if (!asked.empty() && characters_of(typed) >= FIELD_LIMIT) {
+        this->note_("the text is too long for this field: nothing was changed", x::term::Tone::Danger);
+        this->ask_(asked, typed, run);
+    } else if (!this->guarded_([&run, &typed]() {run(typed);}) && !asked.empty() && !this->_dialog) {
+        this->ask_(asked, typed, run); // what was typed is kept, to correct it
+    }
+}
+
 void xdraft::tty::Screen::confirm_(std::string title, std::vector<std::string> lines, std::function<void(void)> run)
 {
+    this->_asked.clear();
     this->_dialog = x::term::Dialog::confirm(std::move(title), std::move(lines));
     this->_accepted = [run = std::move(run)](const std::string&) {run();};
 }
@@ -114,7 +146,13 @@ void xdraft::tty::Screen::editEvent_(const x::term::Event& event)
     if (id.empty()) return; // every other action is about an element
 
     if (action == "summary") {
-        this->ask_("Summary of " + id, this->view_().at(id).summary, [this, id](const std::string& text) {
+        const std::string& summary = this->view_().at(id).summary;
+        // The field is one line of a limited length: it would write back less than it was given
+        if (summary.find('\n') != std::string::npos || characters_of(summary) >= FIELD_LIMIT) {
+            this->note_("too long for this field: edit it in the window or the web page", x::term::Tone::Warn);
+            return;
+        }
+        this->ask_("Summary of " + id, summary, [this, id](const std::string& text) {
             this->edit_({{"op", "set"}, {"id", id}, {"summary", text}});
         });
     } else if (action == "member") {

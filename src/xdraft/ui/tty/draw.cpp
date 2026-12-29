@@ -25,10 +25,12 @@ File Description:
 #include "xdraft/core/model/ids.hpp"
 #include "xdraft/ui/tty/Screen.hpp"
 #include <x/term/tui/widget/frame.hpp>
+#include <x/term/text/layout.hpp>
 #include <algorithm>
 #include <array>
 
 static constexpr int LIST_MINIMUM = 24; // columns of the tree
+static constexpr int MESSAGE_ROWS = 4; // a longer message is cut
 
 static x::term::Tone tone_of(std::string_view severity)
 {
@@ -82,9 +84,15 @@ void xdraft::tty::Screen::drawTree_(x::term::Grid& grid, const x::term::Rect& ar
         return;
     }
 
-    std::vector<std::string> lines = lines_of(xdraft::model::element_text(elements, selected));
+    std::vector<std::string> whole = lines_of(xdraft::model::element_text(elements, selected));
+    std::vector<std::string> lines;
     for (const xdraft::check::Finding& finding: this->_findings)
-        if (finding.element == selected) lines.push_back("! " + finding.severity + ": " + finding.message);
+        if (finding.element == selected) whole.push_back("! " + finding.severity + ": " + finding.message);
+    // Nothing is cut at the right border: a long line goes on below
+    for (const std::string& line: whole) {
+        if (line.size() <= static_cast<std::size_t>(std::max(details.w, 0))) lines.push_back(line);
+        else std::ranges::move(x::term::wrap_text(line, details.w), std::back_inserter(lines));
+    }
     this->_scroll = std::clamp(this->_scroll, 0, std::max(0, static_cast<int>(lines.size()) - details.h));
     for (int row = 0; row < details.h && this->_scroll + row < static_cast<int>(lines.size()); ++row)
         (void)grid.text(details.x, details.y + row, lines[static_cast<std::size_t>(this->_scroll + row)],
@@ -126,7 +134,17 @@ void xdraft::tty::Screen::drawStatus_(x::term::Grid& grid, const x::term::Rect& 
     const std::string text = this->_message.empty() && !this->_filter.empty() ? "shown: ids that hold '" + this->_filter + "'"
         : this->_message;
 
-    (void)grid.text(row.x + 1, row.y, text, this->_theme.style(this->_tone), std::max(row.w - 2, 0));
+    const int width = std::max(row.w - 2, 0);
+    if (text.empty() || width == 0) return;
+
+    // A long reason takes the rows above, over the bottom of the panel
+    const std::vector<std::string> lines = x::term::wrap_text(text, width);
+    const int count = std::min({static_cast<int>(lines.size()), MESSAGE_ROWS, row.y});
+    for (int i = 0; i < count; ++i) {
+        const int y = row.y - count + 1 + i;
+        grid.fill({row.x, y, row.w, 1}, this->_theme.style());
+        (void)grid.text(row.x + 1, y, lines[static_cast<std::size_t>(i)], this->_theme.style(this->_tone), width);
+    }
 }
 
 std::optional<x::term::Point> xdraft::tty::Screen::draw(x::term::Grid& grid)

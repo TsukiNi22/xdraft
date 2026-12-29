@@ -88,7 +88,7 @@ bool xdraft::tty::Screen::refresh(void)
     const std::size_t waiting = this->_proposals.size();
     bool changed = false;
 
-    this->guarded_([this, waiting, &changed]() {
+    (void)this->guarded_([this, waiting, &changed]() {
         changed = this->_workspace.refresh()
             || xdraft::model::list_proposals(this->_workspace.folder()).size() != waiting;
         if (changed) this->reload_();
@@ -96,15 +96,18 @@ bool xdraft::tty::Screen::refresh(void)
     return changed;
 }
 
-void xdraft::tty::Screen::guarded_(const std::function<void(void)>& run)
+bool xdraft::tty::Screen::guarded_(const std::function<void(void)>& run)
 {
     try {
         run();
     } catch (const utils::exception::IException& e) {
         this->note_(e.info(), x::term::Tone::Danger);
+        return false;
     } catch (const std::exception& e) {
         this->note_(e.what(), x::term::Tone::Danger);
+        return false;
     }
+    return true;
 }
 
 void xdraft::tty::Screen::help_(void)
@@ -159,18 +162,11 @@ bool xdraft::tty::Screen::common_(const x::term::Event& event)
 void xdraft::tty::Screen::handle(const x::term::Event& event)
 {
     if (this->_dialog) {
-        const x::term::Answer answer = this->_dialog->handle(event);
-        if (answer == x::term::Answer::Open) return;
-        const std::string typed = this->_dialog->value();
-        // Taken out first: what it runs may open the next dialog
-        const std::function<void(const std::string&)> run = std::move(this->_accepted);
-        this->_dialog.reset();
-        this->_accepted = nullptr;
-        if (answer == x::term::Answer::Accepted && run) this->guarded_([&run, &typed]() {run(typed);});
+        this->answer_(event);
         return;
     }
     if (this->_hits.handle(event)) return;
-    this->guarded_([this, &event]() {
+    (void)this->guarded_([this, &event]() {
         if (this->common_(event)) return;
         switch (this->_tab) {
             case xdraft::tty::Tab::Tree:      this->treeEvent_(event);      break;

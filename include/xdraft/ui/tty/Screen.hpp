@@ -90,6 +90,7 @@ class Screen {
         int _scroll = 0; // of the details
         std::optional<x::term::Dialog> _dialog;
         std::function<void(const std::string&)> _accepted; // of the dialog, given what was typed
+        std::string _asked; // title of an input dialog, empty: another one
 
         // ---------- Pre-Function -------- //
         /* state */
@@ -100,7 +101,8 @@ class Screen {
         void ask_(std::string title, std::string_view initial, std::function<void(const std::string&)> run);
         void confirm_(std::string title, std::vector<std::string> lines, std::function<void(void)> run);
         /* actions */
-        void guarded_(const std::function<void(void)>& run); // a failure becomes the message
+        bool guarded_(const std::function<void(void)>& run); // false: it failed, the message says why
+        void answer_(const x::term::Event& event); // of the open dialog
         void edit_(const xdraft::model::Value& ops);
         bool common_(const x::term::Event& event);
         void treeEvent_(const x::term::Event& event);
