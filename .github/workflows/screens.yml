@@ -1,0 +1,89 @@
+name: Screens
+
+# Pictures of every view of the window, the web editor and the terminal editor, to look at them: run by hand
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  screens:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    container:
+      image: ghcr.io/tsukini22/unit-tests:latest
+    defaults:
+      run:
+        shell: bash
+    env:
+      XDG_CONFIG_HOME: /tmp/shots/config
+      XDG_DATA_HOME: /tmp/shots/data
+      LANG: C.UTF-8
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Checkout the CI scripts of libx
+        uses: actions/checkout@v5
+        with:
+          repository: TsukiNi22/libx
+          ref: v0.8.0
+          path: .libx
+
+      - name: Add the libx package source
+        run: bash .libx/ci/scripts/add-package-source.sh
+
+      - name: Install the dependencies
+        run: |
+          dnf install -y libx libx-db libx-as libx-ui-dev qt6-qtbase-gui dejavu-sans-fonts clang-devel json-devel \
+            tomlplusplus-devel openssl-devel gtest-devel python3 python3-pip chromium xorg-x11-server-Xvfb xorg-x11-xauth xterm xdotool xprop openbox ImageMagick \
+            hostname google-noto-color-emoji-fonts google-noto-sans-cjk-vf-fonts
+
+      - name: Build
+        run: |
+          set -euo pipefail
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug
+          cmake --build build --target xdraft --parallel "$(nproc)"
+          program=$(find "$PWD" -maxdepth 2 -type f -name xdraft -perm -u+x | head -n 1)
+          echo "PROGRAM=$program" >> "$GITHUB_ENV"
+
+      - name: Demo project
+        run: python3 tests/shots/demo.py "$PROGRAM" /tmp/shots/work/demo
+
+      - name: Window
+        if: always()
+        run: xvfb-run -a -s '-screen 0 2560x1440x24' bash -c 'openbox & sleep 1; bash tests/shots/window.sh "$PROGRAM" /tmp/shots/work shots'
+        timeout-minutes: 10
+
+      - name: Web editor
+        if: always()
+        run: |
+          set -euo pipefail
+          python3 -m venv /tmp/shots/venv
+          /tmp/shots/venv/bin/pip install --quiet playwright
+          /tmp/shots/venv/bin/python tests/shots/web.py "$PROGRAM" /tmp/shots/work shots /usr/bin/chromium-browser
+        timeout-minutes: 12
+
+      - name: Terminal
+        if: always()
+        run: xvfb-run -a -s '-screen 0 2560x1440x24' bash tests/shots/terminal.sh "$PROGRAM" /tmp/shots/work shots
+        timeout-minutes: 8
+
+      - name: Contact sheets
+        if: always()
+        run: |
+          set -euo pipefail
+          mkdir -p shots/sheets
+          for run in $(ls shots/*.png | sed -E 's#shots/##; s#-[0-9]{2}-.*##' | sort -u); do
+            montage -label '%t' -pointsize 14 -font DejaVu-Sans "shots/$run"-[0-9][0-9]-*.png -geometry '480x480+4+4>' \
+              -tile 4x -quality 70 "shots/sheets/$run.jpg"
+          done
+
+      - name: Upload the pictures
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: screens
+          path: shots/
+          retention-days: 3
