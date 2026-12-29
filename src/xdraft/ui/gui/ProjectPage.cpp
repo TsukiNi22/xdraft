@@ -170,25 +170,73 @@ QWidget* xdraft::gui::ProjectPage::buildSide_(void)
     return this->_side;
 }
 
-xdraft::gui::ProjectPage::ProjectPage(const std::filesystem::path& folder, const std::filesystem::path& trustFile,
-    const x::design::Texts& texts, std::function<void(void)> changed, QWidget* parent, const std::filesystem::path& runtime)
-: QWidget{parent}, _board{folder, trustFile, "gui", runtime}, _texts{texts}, _changed{std::move(changed)}
+void xdraft::gui::ProjectPage::buildCanvas_(void)
 {
-    QHBoxLayout* page = new QHBoxLayout(this);
-    QSplitter* split = new QSplitter(Qt::Horizontal, this);
     xdraft::gui::CanvasCalls calls;
 
-    calls.selected = [this](const std::string& id) {this->select(id);};
-    calls.moved = [this](const std::string& id, const double dx, const double dy) {
-        this->attempt_([this, &id, dx, dy]() {this->_board.move(id, dx, dy);});
+    calls.selected = [this](const std::vector<std::string>& ids) {this->choose_(ids);};
+    calls.moved = [this](const std::vector<std::string>& ids, const double dx, const double dy) {
+        this->attempt_([this, &ids, dx, dy]() {this->_board.moveAll(ids, dx, dy);});
         this->reload(); // also when refused: the items go back
     };
     calls.opened = [this](const std::string& id) {
         this->select(id);
         this->act("summary");
     };
-    calls.created = [this](const std::string& module) {this->create_(module);};
+    calls.kinds = [this]() {return this->kinds_();};
+    calls.named = [this](const xdraft::gui::Naming& naming) {return this->name_(naming);};
+    calls.scan = [this]() {this->act("scan");};
     this->_canvas = new xdraft::gui::Canvas(std::move(calls), this);
+}
+
+std::vector<xdraft::gui::Choice> xdraft::gui::ProjectPage::kinds_(void)
+{
+    std::vector<xdraft::gui::Choice> kinds;
+
+    if (this->_board.map()) {
+        this->toast_("The map is what the code says: edit the design", x::ui::Tone::Warn);
+        return kinds;
+    }
+    for (const xdraft::pack::NodeType* type: this->_board.packs().types())
+        kinds.push_back({type->name, type->title.empty() ? type->name : type->title});
+    return kinds;
+}
+
+xdraft::gui::Refusal xdraft::gui::ProjectPage::name_(const xdraft::gui::Naming& naming)
+{
+    const xdraft::gui::Refusal refusal = this->refusal_([this, &naming]() {
+        if (naming.id.empty()) {
+            const xdraft::model::Value op = {{"op", "add"}, {"id", naming.name}, {"kind", naming.kind}, {"summary", ""}};
+            (void)this->_board.edit(op, {{naming.name, {naming.x, naming.y}}});
+        } else (void)this->_board.edit({{"op", "rename"}, {"id", naming.id}, {"to", naming.name}});
+    });
+
+    if (refusal.has_value()) return refusal;
+    this->reload();
+    this->select(naming.name);
+    return std::nullopt;
+}
+
+void xdraft::gui::ProjectPage::choose_(const std::vector<std::string>& ids)
+{
+    this->_chosen = ids;
+    this->_selected = ids.empty() ? "" : ids.front();
+    this->_filling = true;
+    this->_tree->setCurrentItem(nullptr);
+    for (QTreeWidgetItemIterator it(this->_tree); *it != nullptr; ++it)
+        if ((*it)->data(0, Qt::UserRole).toString().toStdString() == this->_selected) this->_tree->setCurrentItem(*it);
+    this->_filling = false;
+    this->fillDetails_();
+}
+
+xdraft::gui::ProjectPage::ProjectPage(const std::filesystem::path& folder, const std::filesystem::path& trustFile,
+    const x::design::Texts& texts, std::function<void(void)> changed, QWidget* parent, const std::filesystem::path& runtime)
+: QWidget{parent}, _board{folder, trustFile, "gui", runtime}, _texts{texts}, _changed{std::move(changed)}
+{
+    QHBoxLayout* page = new QHBoxLayout(this);
+    QSplitter* split = new QSplitter(Qt::Horizontal, this);
+
+    this->buildCanvas_();
 
     split->addWidget(this->buildList_());
     split->addWidget(this->_canvas);
@@ -203,8 +251,13 @@ xdraft::gui::ProjectPage::ProjectPage(const std::filesystem::path& folder, const
 
 void xdraft::gui::ProjectPage::reload(void)
 {
-    if (!this->_selected.empty() && !this->_board.elements().contains(this->_selected)) this->_selected.clear();
-    this->_canvas->display(this->_board.view(), this->_selected);
+    const xdraft::model::Elements& elements = this->_board.elements();
+
+    // What was removed or renamed meanwhile is no longer selected
+    (void)std::erase_if(this->_chosen, [&elements](const std::string& id) {return !elements.contains(id);});
+    if (!this->_selected.empty() && !elements.contains(this->_selected)) this->_selected.clear();
+    if (this->_selected.empty() && !this->_chosen.empty()) this->_selected = this->_chosen.front();
+    this->_canvas->display(this->_board.view(), this->_chosen, this->_board.map());
     this->fillTree_();
     this->fillDetails_();
     this->fillChecks_();
@@ -215,16 +268,10 @@ void xdraft::gui::ProjectPage::reload(void)
 
 void xdraft::gui::ProjectPage::select(const std::string& id)
 {
-    const bool known = this->_board.elements().contains(id);
+    const std::vector<std::string> ids = this->_board.elements().contains(id) ? std::vector<std::string>{id} : std::vector<std::string>{};
 
-    this->_selected = known ? id : "";
-    this->_canvas->select(this->_selected);
-    this->_filling = true;
-    this->_tree->setCurrentItem(nullptr);
-    for (QTreeWidgetItemIterator it(this->_tree); *it != nullptr; ++it)
-        if (known && (*it)->data(0, Qt::UserRole).toString().toStdString() == id) this->_tree->setCurrentItem(*it);
-    this->_filling = false;
-    this->fillDetails_();
+    this->_canvas->select(ids);
+    this->choose_(ids);
 }
 
 void xdraft::gui::ProjectPage::tick(void)
@@ -283,6 +330,14 @@ void xdraft::gui::ProjectPage::filterTree_(void)
 
 void xdraft::gui::ProjectPage::fillDetails_(void)
 {
+    if (this->_chosen.size() > 1) {
+        QString text = QString("%1 elements selected: they move together, Delete removes them\n").arg(this->_chosen.size());
+
+        for (const std::string& id: this->_chosen)
+            text += "\n" + QString::fromStdString(id);
+        this->_details->setPlainText(text);
+        return;
+    }
     if (this->_selected.empty()) {
         this->_details->setPlainText("No element selected");
         return;

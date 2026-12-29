@@ -31,6 +31,7 @@ File Description:
     #include <x/design/shortcuts.hpp>        // x::design::Shortcut
     #include <x/design/Texts.hpp>            // x::design::Texts
     #include <QStackedWidget>                // QStackedWidget
+    #include <QListWidget>                   // QListWidget
     #include <QMainWindow>                   // QMainWindow
     #include <string_view>                   // std::string_view
     #include <QTabWidget>                    // QTabWidget
@@ -51,6 +52,7 @@ class Window: public QMainWindow {
         x::design::Texts _texts;
         QStackedWidget* _stack = nullptr; // the widgets are owned by the window
         QTabWidget* _tabs = nullptr;
+        QListWidget* _recent = nullptr; // projects opened before, on the empty window
 
         // ---------- Pre-Function -------- //
         /* build */
@@ -67,6 +69,14 @@ class Window: public QMainWindow {
         void help_(void);
         void switchTheme_(void);
         void saveTheme_(void);
+        void save_(void); // the settings, a failure is shown
+
+        /* recent */
+        void fillRecent_(void);
+        void remember_(const std::filesystem::path& folder, const bool opened); // first of the list, or taken out
+
+        /* events */
+        void closeEvent(QCloseEvent* event) override; // the size is kept
 
         /* tools */
         void refresh_(void); // titles and status of what is open

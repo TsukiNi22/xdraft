@@ -170,6 +170,7 @@ set(SRC_GUI
     # Qt editor
     src/xdraft/ui/gui/canvas/Canvas.cpp
     src/xdraft/ui/gui/canvas/items.cpp
+    src/xdraft/ui/gui/canvas/NameBox.cpp
     src/xdraft/ui/gui/dialogs.cpp
     src/xdraft/ui/gui/export_actions.cpp
     src/xdraft/ui/gui/page_actions.cpp

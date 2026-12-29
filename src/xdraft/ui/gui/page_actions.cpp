@@ -44,15 +44,23 @@ static QString text_of(const std::string& text)
     return QString::fromStdString(text);
 }
 
-void xdraft::gui::ProjectPage::attempt_(const std::function<void(void)>& run)
+xdraft::gui::Refusal xdraft::gui::ProjectPage::refusal_(const std::function<void(void)>& run)
 {
     try {
         run();
     } catch (const utils::exception::IException& e) {
-        this->toast_(text_of(e.info()), x::ui::Tone::Danger);
+        return std::string(e.info());
     } catch (const std::exception& e) {
-        this->toast_(e.what(), x::ui::Tone::Danger);
+        return std::string(e.what());
     }
+    return std::nullopt;
+}
+
+void xdraft::gui::ProjectPage::attempt_(const std::function<void(void)>& run)
+{
+    const xdraft::gui::Refusal refusal = this->refusal_(run);
+
+    if (refusal.has_value()) this->toast_(text_of(*refusal), x::ui::Tone::Danger);
 }
 
 void xdraft::gui::ProjectPage::act(std::string_view action)
@@ -132,42 +140,51 @@ void xdraft::gui::ProjectPage::edit_(const xdraft::model::Value& ops)
 
 void xdraft::gui::ProjectPage::create_(const std::string& module)
 {
-    std::vector<xdraft::gui::Choice> kinds;
+    const std::vector<xdraft::gui::Choice> kinds = this->kinds_();
 
-    if (this->_board.map()) {
-        this->toast_("The map is what the code says: edit the design", x::ui::Tone::Warn);
-        return;
-    }
-    for (const xdraft::pack::NodeType* type: this->_board.packs().types())
-        kinds.push_back({type->name, type->title.empty() ? type->name : type->title});
-
-    const std::optional<xdraft::gui::Created> created = xdraft::gui::ask_element(this, kinds, text_of(module.empty() ? "" : module + "/"));
-    if (!created.has_value()) return;
-    this->attempt_([this, &created]() {
-        this->edit_({{"op", "add"}, {"id", created->id}, {"kind", created->kind}, {"summary", ""}});
-        this->select(created->id);
+    if (kinds.empty()) return;
+    (void)xdraft::gui::ask_element(this, kinds, text_of(module.empty() ? "" : module + "/"), [this](const xdraft::gui::Created& created) {
+        return this->refusal_([this, &created]() {
+            this->edit_({{"op", "add"}, {"id", created.id}, {"kind", created.kind}, {"summary", ""}});
+            this->select(created.id);
+        });
     });
 }
 
 void xdraft::gui::ProjectPage::editSummary_(void)
 {
     const std::string id = this->_selected;
-    const std::optional<QString> text = xdraft::gui::ask_text(this, "Summary of " + text_of(id), "Summary",
-        text_of(this->_board.elements().at(id).summary));
+    std::string shown = this->_board.elements().at(id).summary;
 
-    if (text.has_value()) this->edit_({{"op", "set"}, {"id", id}, {"summary", text->toStdString()}});
+    (void)xdraft::gui::ask_text(this, "Summary of " + text_of(id), "Summary", text_of(shown), true, [this, &id, &shown](const std::string& text) {
+        std::string now = shown;
+        const xdraft::gui::Refusal refusal = this->refusal_([this, &id, &now]() {
+            (void)this->_board.refresh();
+            now = this->_board.elements().contains(id) ? this->_board.elements().at(id).summary : now;
+        });
+
+        if (refusal.has_value()) return refusal;
+        // Written by someone else while this one was typed: said once, the next OK replaces it
+        if (now != shown) {
+            shown = now;
+            return xdraft::gui::Refusal("It was changed meanwhile to: " + now + "\nOK again writes yours.");
+        }
+        return this->refusal_([this, &id, &text]() {this->edit_({{"op", "set"}, {"id", id}, {"summary", text}});});
+    });
 }
 
 void xdraft::gui::ProjectPage::editMember_(void)
 {
     const std::string id = this->_selected;
-    const std::optional<QString> text = xdraft::gui::ask_text(this, "Member of " + text_of(id),
-        "+ name(arg: Type): Type - summary\nThe same name and parameter types replace the member", "+ ");
 
-    if (!text.has_value() || text->isEmpty()) return;
-
-    const xdraft::model::Member member = xdraft::model::parse_member(text->toStdString());
-    this->edit_({{"op", "member_put"}, {"id", id}, {"member", xdraft::model::to_value(member)}});
+    (void)xdraft::gui::ask_text(this, "Member of " + text_of(id),
+        "+ name(arg: Type): Type - summary\nThe same name and parameter types replace the member", "+ ", false,
+        [this, &id](const std::string& text) {
+            return this->refusal_([this, &id, &text]() {
+                const xdraft::model::Member member = xdraft::model::parse_member(text);
+                this->edit_({{"op", "member_put"}, {"id", id}, {"member", xdraft::model::to_value(member)}});
+            });
+        });
 }
 
 void xdraft::gui::ProjectPage::removeMember_(void)
@@ -204,8 +221,9 @@ void xdraft::gui::ProjectPage::link_(void)
     for (const auto &[target, element]: this->_board.elements())
         if (target != id) targets.push_back(target);
 
-    const std::optional<xdraft::gui::Linked> linked = xdraft::gui::ask_link(this, "Link from " + text_of(id), kinds, targets);
-    if (linked.has_value()) this->edit_({{"op", "link"}, {"id", id}, {"kind", linked->kind}, {"to", linked->to}});
+    (void)xdraft::gui::ask_link(this, "Link from " + text_of(id), kinds, targets, [this, &id](const xdraft::gui::Linked& linked) {
+        return this->refusal_([this, &id, &linked]() {this->edit_({{"op", "link"}, {"id", id}, {"kind", linked.kind}, {"to", linked.to}});});
+    });
 }
 
 void xdraft::gui::ProjectPage::unlink_(void)
@@ -228,20 +246,32 @@ void xdraft::gui::ProjectPage::unlink_(void)
 void xdraft::gui::ProjectPage::rename_(void)
 {
     const std::string id = this->_selected;
-    const std::optional<QString> text = xdraft::gui::ask_text(this, "Rename or move " + text_of(id), "New id", text_of(id));
 
-    if (!text.has_value() || text->isEmpty() || text->toStdString() == id) return;
-    this->edit_({{"op", "rename"}, {"id", id}, {"to", text->toStdString()}});
-    this->select(text->toStdString());
+    (void)xdraft::gui::ask_text(this, "Rename or move " + text_of(id), "New id", text_of(id), false, [this, &id](const std::string& text) {
+        if (text.empty() || text == id) return xdraft::gui::Refusal();
+        return this->refusal_([this, &id, &text]() {
+            this->edit_({{"op", "rename"}, {"id", id}, {"to", text}});
+            this->select(text);
+        });
+    });
 }
 
+// Every selected element, in one undo step. What a removed module holds goes with it
 void xdraft::gui::ProjectPage::remove_(void)
 {
-    const std::string id = this->_selected;
-    const xdraft::model::Value op = {{"op", "remove"}, {"id", id}};
-    const std::string changes = xdraft::model::changes_text(this->_board.preview(op));
+    std::vector<std::string> ids = this->_chosen;
+    xdraft::model::Value ops = xdraft::model::Value::array();
 
-    if (x::ui::confirm(this->window(), this->_texts, "Remove " + text_of(id) + "?", text_of(changes), true)) this->edit_(op);
+    std::ranges::sort(ids); // a module before what it holds
+    std::vector<std::string> tops;
+    for (const std::string& id: ids)
+        if (std::ranges::none_of(tops, [&id](const std::string& top) {return xdraft::model::is_under(id, top);})) tops.push_back(id);
+    for (const std::string& id: tops)
+        ops.push_back({{"op", "remove"}, {"id", id}});
+
+    const QString question = tops.size() == 1 ? "Remove " + text_of(tops.front()) + "?" : QString("Remove %1 elements?").arg(tops.size());
+    const std::string changes = xdraft::model::changes_text(this->_board.preview(ops));
+    if (x::ui::confirm(this->window(), this->_texts, question, text_of(changes), true)) this->edit_(ops);
 }
 
 void xdraft::gui::ProjectPage::history_(const bool redo)

@@ -27,6 +27,7 @@ File Description:
     #include <utils/utils.hpp>   // _nodiscard
     #include <QStringList>       // QStringList
     #include <filesystem>        // std::filesystem::path
+    #include <functional>        // std::function
     #include <optional>          // std::optional
     #include <QString>           // QString
     #include <QWidget>           // QWidget
@@ -61,16 +62,28 @@ struct NewProject {
 };
 
     //----------------------------------------------------------------//
+    /* TYPEDEF */
+
+// Why what was typed is refused, empty: it is applied
+using Refusal = std::optional<std::string>;
+
+    //----------------------------------------------------------------//
     /* PROTOTYPE */
 
-_nodiscard std::optional<QString> ask_text(QWidget* parent, const QString& title, const QString& label, const QString& initial);
+/* typed: OK applies, a refused entry is shown and stays typed. true: applied */
+_nodiscard bool ask_text(QWidget* parent, const QString& title, const QString& label, const QString& initial, const bool multiline,
+    const std::function<xdraft::gui::Refusal(const std::string& text)>& apply);
+// `prefix`: the module the element is made in, "shop/"
+_nodiscard bool ask_element(QWidget* parent, const std::vector<xdraft::gui::Choice>& kinds, const QString& prefix,
+    const std::function<xdraft::gui::Refusal(const xdraft::gui::Created& created)>& apply);
+_nodiscard bool ask_link(QWidget* parent, const QString& title, const std::vector<xdraft::gui::Choice>& kinds,
+    const std::vector<std::string>& targets, const std::function<xdraft::gui::Refusal(const xdraft::gui::Linked& linked)>& apply);
+_nodiscard bool ask_project(QWidget* parent, const std::vector<xdraft::gui::Choice>& packs,
+    const std::function<xdraft::gui::Refusal(const xdraft::gui::NewProject& project)>& apply);
+
+/* picked */
 // Position in `choices`
 _nodiscard std::optional<std::size_t> ask_choice(QWidget* parent, const QString& title, const QString& label, const QStringList& choices);
-// `prefix`: the module the element is made in, "shop/"
-_nodiscard std::optional<xdraft::gui::Created> ask_element(QWidget* parent, const std::vector<xdraft::gui::Choice>& kinds, const QString& prefix);
-_nodiscard std::optional<xdraft::gui::Linked> ask_link(QWidget* parent, const QString& title, const std::vector<xdraft::gui::Choice>& kinds,
-    const std::vector<std::string>& targets);
-_nodiscard std::optional<xdraft::gui::NewProject> ask_project(QWidget* parent, const std::vector<xdraft::gui::Choice>& packs);
 
 } // namespace end
 

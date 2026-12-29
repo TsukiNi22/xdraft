@@ -39,6 +39,7 @@ File Description:
     #include <QLineEdit>                 // QLineEdit
     #include <QString>                   // QString
     #include <QWidget>                   // QWidget
+    #include <vector>                    // std::vector
     #include <string>                    // std::string
 
     //----------------------------------------------------------------//
@@ -51,7 +52,8 @@ class ProjectPage: public QWidget {
         xdraft::ui::Board _board;
         const x::design::Texts& _texts;
         std::function<void(void)> _changed; // the window updates what it shows of the page
-        std::string _selected; // id, empty: none
+        std::string _selected; // id the panels show, empty: none
+        std::vector<std::string> _chosen; // every selected id, the shown one first
         xdraft::gui::Canvas* _canvas = nullptr; // the widgets are owned by the page
         QLineEdit* _search = nullptr;
         QTreeWidget* _tree = nullptr;
@@ -77,7 +79,13 @@ class ProjectPage: public QWidget {
         void fillProposals_(void);
         void fillGaps_(void);
         void previewProposal_(void);
+        /* canvas */
+        void buildCanvas_(void);
+        void choose_(const std::vector<std::string>& ids); // selected on the drawing
+        _nodiscard std::vector<xdraft::gui::Choice> kinds_(void); // of a new element, empty on the map
+        _nodiscard xdraft::gui::Refusal name_(const xdraft::gui::Naming& naming);
         /* actions */
+        _nodiscard xdraft::gui::Refusal refusal_(const std::function<void(void)>& run); // why it failed, empty: done
         void attempt_(const std::function<void(void)>& run); // every error is shown
         void edit_(const xdraft::model::Value& ops);
         void create_(const std::string& module);

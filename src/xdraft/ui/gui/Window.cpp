@@ -32,6 +32,7 @@ File Description:
 #include <x/ui/theme/Theme.hpp>
 #include <QFileDialog>
 #include <QVBoxLayout>
+#include <QCloseEvent>
 #include <QStatusBar>
 #include <algorithm>
 #include <QToolBar>
@@ -41,10 +42,11 @@ File Description:
 #include <array>
 
 static constexpr int REFRESH_MS = 1000; // another editor or an AI may change the files
+static constexpr std::size_t RECENT = 6; // projects kept for the empty window
 
 // Actions of the toolbar, an empty one is a separator
-static constexpr std::array<std::string_view, 19> BAR = {
-    "new", "link", "delete", "", "undo", "redo", "", "check", "view", "proposals", "gaps", "scan", "export", "generate", "", "open", "project", "", "help",
+static constexpr std::array<std::string_view, 17> BAR = {
+    "new", "link", "delete", "", "undo", "redo", "", "check", "view", "scan", "export", "generate", "", "open", "project", "", "help",
 };
 // Shared actions of the window that the help of the terminal does not list
 static constexpr std::array<std::string_view, 3> WINDOW_ONLY = {"close", "zoom-in", "zoom-out"};
@@ -90,6 +92,7 @@ xdraft::gui::Window::Window(std::filesystem::path trustFile, x::app::Document& s
     this->_stack->addWidget(this->buildWelcome_());
     this->_stack->addWidget(this->_tabs);
     this->setCentralWidget(this->_stack);
+    this->fillRecent_();
     this->buildBar_();
     this->buildShortcuts_();
 
@@ -108,7 +111,8 @@ xdraft::gui::Window::Window(std::filesystem::path trustFile, x::app::Document& s
             this->page_(i)->restyle();
     });
     timer->start(REFRESH_MS);
-    this->resize(1300, 820);
+    this->resize(this->_settings.get<int>("window.width", 1300), this->_settings.get<int>("window.height", 820));
+    if (this->_settings.get<bool>("window.maximized", false)) this->setWindowState(Qt::WindowMaximized);
     this->refresh_();
 }
 
@@ -123,7 +127,20 @@ QWidget* xdraft::gui::Window::buildWelcome_(void)
     column->addWidget(x::ui::make_label("No project is open", x::ui::Role::Body, welcome), 0, Qt::AlignHCenter);
     column->addWidget(open, 0, Qt::AlignHCenter);
     column->addWidget(create, 0, Qt::AlignHCenter);
+    this->_recent = new QListWidget(welcome);
+    this->_recent->setAccessibleName("Recent projects");
+    this->_recent->setMaximumWidth(640);
+    this->_recent->setMinimumWidth(320);
+    this->_recent->setTextElideMode(Qt::ElideMiddle); // the end of a path tells the projects apart
+    column->addWidget(this->_recent, 0, Qt::AlignHCenter);
     column->addStretch(1);
+    // A click or Enter opens. Later: the list may be filled again meanwhile
+    for (void (QListWidget::*signal)(QListWidgetItem*): {&QListWidget::itemClicked, &QListWidget::itemActivated}) {
+        QObject::connect(this->_recent, signal, this, [this](const QListWidgetItem* item) {
+            const std::filesystem::path folder = item->text().toStdString();
+            QTimer::singleShot(0, this, [this, folder]() {this->open(folder);});
+        });
+    }
     QObject::connect(open, &QPushButton::clicked, this, [this]() {this->act_("open");});
     QObject::connect(create, &QPushButton::clicked, this, [this]() {this->act_("project");});
     return welcome;
@@ -214,12 +231,50 @@ void xdraft::gui::Window::open(const std::filesystem::path& folder)
             [this]() {this->refresh_();}, this->_tabs, this->_runtime);
 
         this->_tabs->setCurrentIndex(this->_tabs->addTab(page, text_of(page->board().project().config.name)));
+        this->remember_(page->board().folder(), true);
         this->refresh_();
     } catch (const utils::exception::IException& e) {
         this->toast_(text_of(e.info()), x::ui::Tone::Danger);
+        if (!std::filesystem::exists(folder, error)) this->remember_(folder, false); // removed since
     } catch (const std::exception& e) {
         this->toast_(e.what(), x::ui::Tone::Danger);
     }
+}
+
+void xdraft::gui::Window::fillRecent_(void)
+{
+    const std::vector<std::string> recent = this->_settings.get<std::vector<std::string>>("recent", {});
+
+    this->_recent->clear();
+    for (const std::string& folder: recent)
+        this->_recent->addItem(text_of(folder));
+    this->_recent->setVisible(!recent.empty());
+}
+
+void xdraft::gui::Window::remember_(const std::filesystem::path& folder, const bool opened)
+{
+    std::error_code error;
+    const std::filesystem::path whole = std::filesystem::absolute(folder, error);
+    const std::string path = (error ? folder : whole).lexically_normal().string();
+    std::vector<std::string> recent = this->_settings.get<std::vector<std::string>>("recent", {});
+
+    (void)std::erase(recent, path);
+    if (opened) recent.insert(recent.begin(), path);
+    if (recent.size() > RECENT) recent.resize(RECENT);
+    this->_settings.set("recent", recent);
+    this->save_();
+    this->fillRecent_();
+}
+
+void xdraft::gui::Window::closeEvent(QCloseEvent* event)
+{
+    const QSize size = this->normalGeometry().isValid() ? this->normalGeometry().size() : this->size();
+
+    this->_settings.set("window.width", size.width());
+    this->_settings.set("window.height", size.height());
+    this->_settings.set("window.maximized", this->isMaximized());
+    this->save_();
+    this->QMainWindow::closeEvent(event);
 }
 
 void xdraft::gui::Window::chooseProject_(void)
@@ -236,22 +291,19 @@ void xdraft::gui::Window::chooseProject_(void)
 
 void xdraft::gui::Window::newProject_(void)
 {
-    const std::optional<xdraft::gui::NewProject> project = xdraft::gui::ask_project(this, pack_choices());
+    std::filesystem::path folder;
+    const bool made = xdraft::gui::ask_project(this, pack_choices(), [&folder](const xdraft::gui::NewProject& project) -> xdraft::gui::Refusal {
+        if (project.name.find_first_of("/\\") != std::string::npos) return "A project name has no path separator";
+        folder = project.folder / (project.name + ".xdraft");
+        try {
+            xdraft::model::create_project(folder, project.name, project.packs);
+        } catch (const utils::exception::IException& e) {
+            return std::string(e.info());
+        }
+        return std::nullopt;
+    });
 
-    if (!project.has_value()) return;
-    if (project->name.find_first_of("/\\") != std::string::npos) {
-        this->toast_("A project name has no path separator", x::ui::Tone::Danger);
-        return;
-    }
-
-    const std::filesystem::path folder = project->folder / (project->name + ".xdraft");
-    try {
-        xdraft::model::create_project(folder, project->name, project->packs);
-    } catch (const utils::exception::IException& e) {
-        this->toast_(text_of(e.info()), x::ui::Tone::Danger);
-        return;
-    }
-    this->open(folder);
+    if (made) this->open(folder);
 }
 
 void xdraft::gui::Window::closeTab_(const int index)
@@ -287,6 +339,11 @@ void xdraft::gui::Window::switchTheme_(void)
 void xdraft::gui::Window::saveTheme_(void)
 {
     this->_settings.set("theme", std::string(x::design::mode_name(x::ui::Theme::mode())));
+    this->save_();
+}
+
+void xdraft::gui::Window::save_(void)
+{
     try {
         this->_settings.save();
     } catch (const utils::exception::IException& e) {
