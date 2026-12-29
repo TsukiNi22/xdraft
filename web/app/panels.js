@@ -23,22 +23,29 @@
         const shown = kept();
         const lines = xd.state.data.tree.filter(line => !shown || shown.has(line.id));
 
+        const none = xd.state.data.tree.length ? "Nothing matches the search" : "No element yet";
+
+        if (!lines.length) {
+            x.$("#tree").replaceChildren(x.h("p", { class: "empty", text: none }));
+            return;
+        }
         x.$("#tree").replaceChildren(...lines.map(line => x.h("button", {
             type: "button",
             class: line.kind === "module" ? "module" : "",
             style: `padding-left: calc(var(--pad) + ${line.depth * 14}px)`,
             title: `${line.kind}: ${line.id}`,
-            "aria-current": line.id === xd.state.selected ? "page" : undefined,
+            "aria-current": xd.state.chosen.has(line.id) ? "page" : undefined,
             "data-line": line.id,
             text: line.name,
-            onclick: () => xd.select(line.id),
+            onclick: event => event.shiftKey || event.ctrlKey || event.metaKey ? xd.toggle(line.id) : xd.select(line.id),
         })));
     }
 
     async function details() {
         const id = xd.state.selected;
         const known = xd.state.data.tree.some(line => line.id === id);
-        if (!id || !known) return [x.h("p", { class: "muted", text: "No element selected" })];
+        if (xd.state.chosen.size > 1) return many();
+        if (!id || !known) return [x.h("p", { class: "muted", text: "Select an element to see and change it" })];
 
         const element = await xd.call({ action: "element", id });
         const buttons = xd.state.data.map ? [] : ON_SELECTION.map(([action, text]) => x.button(text, {
@@ -47,6 +54,17 @@
         }));
 
         return [x.h("pre", { text: element.details }), x.h("div", { class: "row" }, ...buttons)];
+    }
+
+    /* Several selected: what can be done to all of them */
+    function many() {
+        const remove = xd.state.data.map ? null : x.button("Delete", { kind: "danger", onclick: () => xd.run("delete") });
+
+        return [
+            x.h("p", { text: `${xd.state.chosen.size} elements selected` }),
+            x.h("pre", { text: [...xd.state.chosen].join("\n") }),
+            x.h("div", { class: "row" }, remove, x.button("Select nothing", { onclick: () => xd.select("") })),
+        ];
     }
 
     function checks() {
@@ -149,15 +167,32 @@
 
     xd.panels = { tree, panel, show, cycle };
 
-    xd.select = function (id) {
-        if (id === xd.state.selected) return;
-        xd.state.selected = id;
+    function selection(chosen, primary) {
+        xd.state.chosen = chosen;
+        xd.state.selected = primary;
         for (const line of x.$$("#tree [data-line]")) {
-            if (line.dataset.line === id) line.setAttribute("aria-current", "page");
+            if (chosen.has(line.dataset.line)) line.setAttribute("aria-current", "page");
             else line.removeAttribute("aria-current");
         }
         xd.canvas.mark();
-        if (id) xd.state.tab = "details";
+        if (primary) xd.state.tab = "details";
         panel();
+    }
+
+    xd.select = function (id) {
+        if (id === xd.state.selected && xd.state.chosen.size === (id ? 1 : 0)) return;
+        selection(new Set(id ? [id] : []), id);
+    };
+
+    /* Added to the selection, or taken out of it */
+    xd.toggle = function (id) {
+        const chosen = new Set(xd.state.chosen);
+
+        if (chosen.delete(id)) selection(chosen, [...chosen].pop() || "");
+        else selection(chosen.add(id), id);
+    };
+
+    xd.selectAll = function (ids) {
+        selection(new Set(ids), ids[ids.length - 1] || "");
     };
 })(window.x, window.xd);

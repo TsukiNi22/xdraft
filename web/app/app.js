@@ -3,22 +3,35 @@
 
 (function (x, xd) {
     const PERIOD = 1000; /* the files may be edited by hand or by an AI meanwhile */
+    const SLOWEST = 15000; /* between two tries when the editor does not answer */
     const OF_THE_PAGE = new Set(["search", "theme"]); /* bound by x.js already */
 
     function bar() {
         const data = xd.state.data;
         const views = [{ id: "design", label: "Design" }, { id: "map", label: "Map" }];
+        const tool = (text, action, extra) => x.button(text, Object.assign({
+            title: keysOf(action),
+            onclick: () => xd.run(action),
+        }, extra));
 
         x.$("#project").textContent = data.name;
+        x.$("#project").title = data.name;
         document.title = `${data.name} - xdraft`;
         x.$("#actions").replaceChildren(
-            x.button("New", { kind: "primary", disabled: data.map, onclick: () => xd.run("new") }),
-            x.button("Undo", { disabled: !data.canUndo || data.map, onclick: () => xd.run("undo") }),
-            x.button("Redo", { disabled: !data.canRedo || data.map, onclick: () => xd.run("redo") }),
-            x.button("Export", { onclick: () => xd.run("export") }),
-            x.button("?", { kind: "ghost", label: "Shortcuts", onclick: () => xd.run("help") }));
+            tool("New", "new", { kind: "primary", disabled: data.map }),
+            tool("Undo", "undo", { disabled: !data.canUndo }),
+            tool("Redo", "redo", { disabled: !data.canRedo }),
+            tool("Export", "export"),
+            tool("?", "help", { kind: "ghost", label: "Shortcuts" }));
         x.$("#views").replaceChildren(x.segmented(views, data.map ? "map" : "design",
             id => xd.change({ action: "map", map: id === "map" }), "View"));
+    }
+
+    /* The keys of an action, for the tooltip of its button */
+    function keysOf(id) {
+        const action = xd.state.setup.actions.find(item => item.id === id);
+
+        return action && action.keys.length ? `${action.label} (${action.keys.join(", ")})` : action && action.label;
     }
 
     async function search() {
@@ -38,8 +51,11 @@
     /* Everything, after a new state */
     xd.show = async function () {
         const data = xd.state.data;
+        const known = new Set(data.tree.map(line => line.id));
 
-        if (xd.state.selected && !data.tree.some(line => line.id === xd.state.selected)) xd.state.selected = "";
+        for (const id of xd.state.chosen)
+            if (!known.has(id)) xd.state.chosen.delete(id);
+        if (xd.state.selected && !known.has(xd.state.selected)) xd.state.selected = [...xd.state.chosen].pop() || "";
         bar();
         xd.canvas.draw(data.view);
         await search();
@@ -59,15 +75,50 @@
             xd.run(action.id);
             return;
         }
+        if (!typing && xd.canvas.key(event)) event.preventDefault();
     }
 
     function themeSwitch() {
         x.$("#theme").replaceChildren(x.themeSwitch());
     }
 
+    let timer = 0;
+    let delay = PERIOD;
+    let polling = false;
+
+    async function poll() {
+        clearTimeout(timer);
+        if (polling) return;
+        polling = true;
+
+        const answered = await xd.sync();
+
+        polling = false;
+        delay = answered ? PERIOD : Math.min(delay * 2, SLOWEST);
+        if (!answered && x.$("#link").dataset.state === "lost") xd.link("lost", Math.round(delay / 1000));
+        timer = setTimeout(poll, delay);
+    }
+
+    /* The network or the screen came back: no wait */
+    function wake() {
+        delay = PERIOD;
+        poll();
+    }
+
     async function start() {
         x.i18n.set("en");
-        xd.state.setup = await xd.request("/api/setup");
+        /* The editor may not answer yet: tried again, never a blank page left */
+        for (;;) {
+            try {
+                xd.state.setup = await xd.request("/api/setup");
+                break;
+            } catch (error) {
+                xd.link(error.ended ? "ended" : "lost");
+                if (error.ended) return;
+                await new Promise(resolve => setTimeout(resolve, 3000));
+            }
+        }
+        xd.wake = wake;
         x.theme.set(xd.state.setup.theme);
         themeSwitch();
         /* Kept by the editor: the port, so the storage of the page, changes at every start */
@@ -80,12 +131,13 @@
             search();
         });
         document.addEventListener("keydown", keys);
-        const poll = async () => {
-            await xd.sync();
-            setTimeout(poll, PERIOD);
-        };
+        window.addEventListener("online", wake);
+        document.addEventListener("visibilitychange", () => {
+            if (document.visibilityState === "visible") wake();
+        });
         await poll();
     }
 
+    xd.wake = () => location.reload(); /* "Retry now" until the editor answered once */
     start().catch(xd.fail);
 })(window.x, window.xd);

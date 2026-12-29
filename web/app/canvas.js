@@ -1,13 +1,18 @@
-/* xdraft web: the drawing of the view in SVG, the drags, the zoom */
+/* xdraft web: the drawing of the view in SVG and its zoom */
 "use strict";
 
 (function (x, xd) {
     const NS = "http://www.w3.org/2000/svg";
     const MARGIN = 40;
     const HEAD = 11; /* length of the head of an edge */
-    const MODULE = "/"; /* between the parts of an id */
+    const ZOOM = { min: 0.2, max: 3, step: 1.2 };
+    /* What a reader calls one character: a cut never splits an accent from its letter nor an emoji */
+    const letters = window.Intl && Intl.Segmenter
+        ? text => Array.from(new Intl.Segmenter().segment(text), part => part.segment)
+        : text => Array.from(text);
     let svg = null;
     let zoom = 1;
+    let shown = ""; /* the label of the zoom */
 
     function s(tag, attrs, ...children) {
         const node = document.createElementNS(NS, tag);
@@ -26,18 +31,17 @@
     function elide(root) {
         for (const node of root.querySelectorAll("text[data-room]")) {
             const room = Number(node.dataset.room);
-            let text = node.textContent;
+            const all = letters(node.textContent);
+            let keep = all.length;
 
-            while (text.length > 1 && node.getComputedTextLength() > room) {
-                const keep = Math.min(text.length - 2, Math.floor(text.length * room / node.getComputedTextLength()));
-
-                text = `${text.slice(0, Math.max(keep, 0))}\u2026`;
-                node.textContent = text;
+            while (keep > 0 && node.getComputedTextLength() > room) {
+                keep = Math.max(0, Math.min(keep - 1, Math.floor(keep * room / node.getComputedTextLength())));
+                node.textContent = `${all.slice(0, keep).join("")}\u2026`;
             }
         }
     }
 
-    const classes = (kind, item) => `${kind}${item.severity ? ` sev-${item.severity}` : ""}${item.id === xd.state.selected ? " selected" : ""}`;
+    const classes = (kind, item) => `${kind}${item.severity ? ` sev-${item.severity}` : ""}`;
     const severity = (item, right, top) => item.severity ? label(right - 8, top, item.severity, item.severity, undefined, "end") : null;
 
     function frame(item) {
@@ -130,7 +134,8 @@
 
     const centerOf = area => ({ x: area.x + area.width / 2, y: area.y + area.height / 2 });
 
-    function resize(bounds) {
+    function resize() {
+        const bounds = xd.state.data.view.bounds;
         const width = bounds.width + MARGIN * 2;
         const height = bounds.height + MARGIN * 2;
 
@@ -139,91 +144,72 @@
         svg.setAttribute("height", height * zoom);
     }
 
-    const pointOf = event => new DOMPoint(event.clientX, event.clientY).matrixTransform(svg.getScreenCTM().inverse());
-    const under = event => {
-        const hit = document.elementFromPoint(event.clientX, event.clientY);
+    /* The controls of the zoom, hidden with nothing to zoom on */
+    function controls() {
+        const host = x.$("#zoom");
+        const text = svg ? `${Math.round(zoom * 100)}%` : "";
 
-        return hit && hit.closest("[data-id]");
-    };
-
-    /* The deepest module at a point, "" for the root */
-    function moduleAt(view, point) {
-        const inside = view.frames.filter(f => point.x >= f.area.x && point.x <= f.area.x + f.area.width
-            && point.y >= f.area.y && point.y <= f.area.y + f.area.height);
-
-        inside.sort((a, b) => b.depth - a.depth);
-        return inside.length ? inside[0].id : "";
+        if (text === shown) return;
+        shown = text;
+        if (!text) {
+            host.replaceChildren();
+            return;
+        }
+        host.replaceChildren(
+            x.button("\u2212", { label: "Zoom out", title: "Zoom out (Ctrl+-)", onclick: () => zoomTo(zoom / ZOOM.step) }),
+            x.button(text, { label: "Zoom to 100%", title: "Zoom to 100% (Ctrl+0)", onclick: () => zoomTo(1) }),
+            x.button("+", { label: "Zoom in", title: "Zoom in (Ctrl+=)", onclick: () => zoomTo(zoom * ZOOM.step) }),
+            x.button("Fit", { title: "See the whole drawing", onclick: fit }));
     }
 
-    /* A module drags what it holds, the edges follow */
-    function moveBy(drag, dx, dy) {
-        const moved = id => id === drag.id || id.startsWith(drag.id + MODULE);
-        const areas = new Map();
+    /* The point of the drawing under `at` (client coordinates, the middle without) stays there */
+    function zoomTo(next, at) {
+        if (!svg) return;
 
-        for (const item of [...drag.view.frames, ...drag.view.boxes]) {
-            const shift = moved(item.id);
+        const host = x.$("#canvas");
+        const room = host.getBoundingClientRect();
+        const offset = at ? { x: at.x - room.left, y: at.y - room.top } : { x: host.clientWidth / 2, y: host.clientHeight / 2 };
+        const kept = Math.min(ZOOM.max, Math.max(ZOOM.min, next));
+        const ratio = kept / zoom;
+        const scroll = { x: (host.scrollLeft + offset.x) * ratio - offset.x, y: (host.scrollTop + offset.y) * ratio - offset.y };
 
-            areas.set(item.id, shift ? { ...item.area, x: item.area.x + dx, y: item.area.y + dy } : item.area);
-        }
-        for (const node of svg.querySelectorAll("[data-id]")) {
-            if (moved(node.dataset.id)) node.setAttribute("transform", `translate(${dx} ${dy})`);
-        }
-        svg.querySelectorAll(".edge").forEach((group, index) => {
-            const edge = drag.view.edges[index];
-            const from = areas.get(edge.from);
-            const to = areas.get(edge.to);
-
-            if (!from || !to || (!moved(edge.from) && !moved(edge.to))) return;
-            drawEdge(group, edge, border(from, centerOf(to)), border(to, centerOf(from)));
-        });
+        zoom = kept;
+        resize();
+        host.scrollLeft = scroll.x;
+        host.scrollTop = scroll.y;
+        controls();
     }
 
-    function listen(view) {
-        let drag = null;
+    function fit() {
+        if (!svg) return;
 
-        svg.addEventListener("pointerdown", event => {
-            const item = event.target.closest("[data-id]");
-            if (event.button !== 0) return;
+        const host = x.$("#canvas");
+        const bounds = xd.state.data.view.bounds;
 
-            /* With a finger the first touch selects and pans, the next one drags what is selected */
-            const chosen = item && (event.pointerType !== "touch" || item.dataset.id === xd.state.selected);
+        zoomTo(Math.min(1, host.clientWidth / (bounds.width + MARGIN * 2), host.clientHeight / (bounds.height + MARGIN * 2)));
+        host.scrollLeft = 0;
+        host.scrollTop = 0;
+    }
 
-            xd.select(item ? item.dataset.id : "");
-            if (chosen) drag = { id: item.dataset.id, view, from: pointOf(event), dx: 0, dy: 0, pointer: event.pointerId };
-        });
-        /* The page must not pan while the finger drags an element */
-        svg.addEventListener("touchstart", event => {
-            if (drag && event.touches.length === 1) event.preventDefault();
-        }, { passive: false });
-        svg.addEventListener("pointermove", event => {
-            if (drag && !(event.buttons & 1)) drag = null; /* released outside */
-            if (!drag) return;
+    /* A name being typed on the drawing stays, with its cursor */
+    function put(host, node) {
+        for (const child of [...host.children])
+            if (!child.classList.contains("naming")) child.remove();
+        host.prepend(node);
+    }
 
-            const at = pointOf(event);
-            drag.dx = at.x - drag.from.x;
-            drag.dy = at.y - drag.from.y;
-            if (!xd.state.dragging && Math.hypot(drag.dx, drag.dy) < 3) return;
-            if (!xd.state.dragging) svg.setPointerCapture(drag.pointer);
-            xd.state.dragging = true;
-            moveBy(drag, drag.dx, drag.dy);
-        });
-        const drop = async done => {
-            const ended = drag;
-            drag = null;
-            if (!ended || !xd.state.dragging) return;
-            xd.state.dragging = false;
+    /* Nothing drawn: what to do first */
+    function empty() {
+        const map = xd.state.data.map;
+        const first = map
+            ? x.button("Scan the code", { kind: "primary", onclick: () => xd.run("scan") })
+            : x.button("Add the first element", { kind: "primary", onclick: () => xd.create("") });
+        const hint = map ? "The map shows what the code says" : "Or double-click anywhere and type its name";
 
-            const answer = done ? await xd.change({ action: "move", id: ended.id, dx: ended.dx, dy: ended.dy }) : null;
-            if (!answer) xd.canvas.draw(xd.state.data.view); /* put back */
-        };
-        svg.addEventListener("pointerup", () => drop(true));
-        svg.addEventListener("pointercancel", () => drop(false));
-        svg.addEventListener("dblclick", event => {
-            const item = under(event);
-
-            if (item) xd.run("summary");
-            else xd.create(moduleAt(view, pointOf(event)));
-        });
+        return x.h("div", { class: "empty start" },
+            x.h("p", { text: map ? "No code scanned yet" : "Nothing drawn yet" }),
+            first,
+            x.h("p", { class: "muted", text: hint }));
     }
 
     function draw(view) {
@@ -233,24 +219,21 @@
 
         if (!view.frames.length && !view.boxes.length) {
             svg = null;
-            host.replaceChildren(x.h("p", {
-                class: "empty",
-                text: "Nothing here yet: double-click to add an element",
-                ondblclick: () => xd.create(""),
-            }));
+            put(host, empty());
+            controls();
             return;
         }
         svg = s("svg", { role: "img", "aria-label": "Diagram of the project" },
             ...view.frames.map(frame), ...edges, ...view.boxes.map(box));
-        resize(view.bounds);
-        host.replaceChildren(svg);
+        resize();
+        put(host, svg);
         view.edges.forEach((edge, index) => {
             edges[index].setAttribute("class", classOf(edge));
             drawEdge(edges[index], edge, edge.start, edge.end);
         });
         elide(svg);
         [host.scrollLeft, host.scrollTop] = scroll;
-        listen(view);
+        controls();
         mark();
     }
 
@@ -258,27 +241,16 @@
     function mark() {
         if (!svg) return;
         for (const node of svg.querySelectorAll("[data-id]")) {
-            node.classList.toggle("selected", node.dataset.id === xd.state.selected);
+            node.classList.toggle("selected", xd.state.chosen.has(node.dataset.id));
             node.classList.toggle("faded", Boolean(xd.state.found) && node.classList.contains("box") && !xd.state.found.has(node.dataset.id));
         }
     }
 
-    x.$("#canvas").addEventListener("wheel", event => {
-        if (!event.ctrlKey || !svg) return;
-        event.preventDefault();
-
-        const host = x.$("#canvas");
-        const room = host.getBoundingClientRect();
-        const offset = { x: event.clientX - room.left, y: event.clientY - room.top };
-        const next = Math.min(3, Math.max(0.2, zoom * (event.deltaY < 0 ? 1.15 : 1 / 1.15)));
-        const ratio = next / zoom;
-        const scroll = { x: (host.scrollLeft + offset.x) * ratio - offset.x, y: (host.scrollTop + offset.y) * ratio - offset.y };
-
-        zoom = next;
-        resize(xd.state.data.view.bounds);
-        host.scrollLeft = scroll.x;
-        host.scrollTop = scroll.y;
-    }, { passive: false });
-
-    xd.canvas = { draw, mark };
+    xd.canvas = {
+        draw, mark, fit, zoomTo, s, border, centerOf, drawEdge,
+        svg: () => svg,
+        zoom: () => zoom,
+        zoomBy: (factor, at) => zoomTo(zoom * factor, at),
+        step: ZOOM.step,
+    };
 })(window.x, window.xd);

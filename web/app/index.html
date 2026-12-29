@@ -14,6 +14,7 @@
             <button type="button" class="btn ghost menu-toggle" aria-controls="side">Modules</button>
             <span class="brand">XDRAFT</span>
             <span id="project" class="muted"></span>
+            <span id="link" class="row" role="status" hidden></span>
             <span class="spacer"></span>
             <div id="actions" class="row"></div>
             <div id="views"></div>
@@ -26,13 +27,17 @@
             <nav id="tree" aria-label="Modules and elements"></nav>
         </aside>
         <main class="main">
-            <div id="canvas"></div>
+            <div id="board">
+                <div id="canvas"></div>
+                <div id="zoom" role="group" aria-label="Zoom"></div>
+            </div>
             <section id="panel"></section>
         </main>
     </div>
     <script src="/x/x.js"></script>
     <script src="/api.js"></script>
     <script src="/canvas.js"></script>
+    <script src="/gestures.js"></script>
     <script src="/panels.js"></script>
     <script src="/actions.js"></script>
     <script src="/app.js"></script>
