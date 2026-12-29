@@ -19,7 +19,7 @@ pictures()
     fi
     printf 'theme = "%s"\n' "$theme" > "$XDG_CONFIG_HOME/xdraft/settings.toml"
     xterm -geometry "$size+0+0" -fa 'DejaVu Sans Mono' -fs 11 -bg "$background" -fg "$foreground" \
-        -title shots -e "$program" -C "$project" tty &
+        -title shots -xrm 'XTerm*allowSendEvents: true' -e "$program" -C "$project" tty &
     pid=$!
     sleep 3
     window=$(xdotool search --name shots | head -n 1)

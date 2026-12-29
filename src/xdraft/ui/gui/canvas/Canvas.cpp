@@ -28,6 +28,7 @@ File Description:
 #include <QMouseEvent>
 #include <QWheelEvent>
 #include <QScrollBar>
+#include <QShowEvent>
 #include <QKeyEvent>
 #include <algorithm>
 #include <QPainter>
@@ -41,6 +42,8 @@ static constexpr double TITLE_HEIGHT = 28; // a double click there renames
 static constexpr double NUDGE = 10; // of an arrow key
 static constexpr double FAR_NUDGE = 50; // with Shift
 static constexpr int EDGE = 12; // between the zoom buttons and the border
+static constexpr double READABLE = 0.5; // the first look never shrinks more
+static constexpr double AROUND = 40; // of the drawing, at the first look
 
 static xdraft::view::Rect to_rect(const QRectF& area)
 {
@@ -53,6 +56,7 @@ xdraft::gui::Canvas::Canvas(xdraft::gui::CanvasCalls calls, QWidget* parent)
     this->setScene(&this->_scene);
     this->setDragMode(QGraphicsView::RubberBandDrag);
     this->setTransformationAnchor(QGraphicsView::AnchorViewCenter);
+    this->setResizeAnchor(QGraphicsView::AnchorViewCenter);
     this->setAccessibleName("Design");
     this->_name = new xdraft::gui::NameBox([this](const xdraft::gui::Naming& naming) {return this->_calls.named(naming);}, this);
     this->_start = x::ui::make_button("", x::ui::ButtonKind::Primary, std::nullopt, this);
@@ -79,6 +83,7 @@ void xdraft::gui::Canvas::display(const xdraft::view::View& view, const std::vec
     const xdraft::gui::Dragged dragged = [this](xdraft::gui::ElementItem* item) {this->follow_(item);};
 
     this->_building = true;
+    if (map != this->_map) this->_looked = false; // another drawing
     this->_map = map;
     this->_bounds = QRectF(view.bounds.x, view.bounds.y, view.bounds.width, view.bounds.height);
     this->_grabbed.clear();
@@ -114,8 +119,8 @@ void xdraft::gui::Canvas::display(const xdraft::view::View& view, const std::vec
     }
 
     // The same place stays looked at after an edit
-    this->centerOn(this->_shown ? center : this->_bounds.center());
-    this->_shown = true;
+    if (this->_looked) this->centerOn(center);
+    else if (this->isVisible()) this->look_();
     this->_building = false;
     this->_start->setText(map ? "Scan the code" : "Add the first element");
     this->_start->setVisible(this->_items.empty());
@@ -159,6 +164,31 @@ void xdraft::gui::Canvas::fit(void)
     const double down = this->viewport()->height() / (this->_bounds.height() + 80);
     this->setZoom(std::min({across, down, 1.0}));
     this->centerOn(this->_bounds.center());
+}
+
+// The whole drawing when it stays readable, else its top left corner
+void xdraft::gui::Canvas::look_(void)
+{
+    if (this->_items.empty()) return;
+
+    const QRectF whole = this->_bounds.adjusted(-AROUND, -AROUND, AROUND, AROUND);
+    const double across = this->viewport()->width() / whole.width();
+    const double down = this->viewport()->height() / whole.height();
+
+    this->setZoom(std::max(std::min({across, down, 1.0}), READABLE));
+
+    const double level = this->transform().m11();
+    const QPointF half(this->viewport()->width() / (2 * level), this->viewport()->height() / (2 * level));
+
+    this->centerOn(std::min(whole.center().x(), whole.left() + half.x()), std::min(whole.center().y(), whole.top() + half.y()));
+    this->_looked = true;
+}
+
+void xdraft::gui::Canvas::showEvent(QShowEvent* event)
+{
+    this->QGraphicsView::showEvent(event);
+    // Later: the layout gives its size first
+    if (!this->_looked) QTimer::singleShot(0, this, [this]() {this->look_();});
 }
 
 void xdraft::gui::Canvas::restyle(void)

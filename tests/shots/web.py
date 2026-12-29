@@ -63,6 +63,23 @@ def take(page: Page, prefix: str, name: str, steps: Callable[[], object] | None 
     except Exception as error:
         failed.append(f"{prefix}-{name}: {str(error).splitlines()[0]}")
 
+def step(name: str, steps: Callable[[], object]) -> None:
+    """A step between two pictures: a failure is a finding too."""
+    try:
+        steps()
+    except Exception as error:
+        failed.append(f"{name}: {str(error).splitlines()[0]}")
+
+def covered(page: Page, name: str) -> None:
+    """A control of the top bar that something else is drawn over cannot be used."""
+    hidden = page.evaluate("""() => [...document.querySelectorAll(".topbar button")].filter(button => {
+        const area = button.getBoundingClientRect();
+        const top = document.elementFromPoint(area.x + area.width / 2, area.y + area.height / 2);
+        return area.width > 0 && !button.contains(top);
+    }).map(button => button.textContent)""")
+    if hidden:
+        failed.append(f"{name}: covered controls {hidden}")
+
 def close(page: Page) -> None:
     page.keyboard.press("Escape")
     time.sleep(0.3)
@@ -85,12 +102,13 @@ def element(page: Page, identifier: str) -> None:
 
 def walk(page: Page, prefix: str) -> None:
     take(page, prefix, "01-start")
+    step(f"{prefix}-01-start", lambda: covered(page, f"{prefix}-01-start"))
     if page.locator(".menu-toggle").is_visible():
         take(page, prefix, "02-drawer", lambda: page.locator(".menu-toggle").click())
-        page.locator(".menu-toggle").click()
+        step(f"{prefix}-drawer", lambda: page.locator(".menu-toggle").click())
     take(page, prefix, "03-selected", lambda: element(page, "core/Store"))
     take(page, prefix, "04-long-name", lambda: element(page, "core/AVeryLongElementNameThatDoesNotFitInItsBoxAtAll"))
-    element(page, "core/Store")
+    step(f"{prefix}-select", lambda: element(page, "core/Store"))
     for number, name in (("05", "Summary"), ("06", "Add member"), ("07", "Remove member"), ("08", "Link"),
                          ("09", "Unlink"), ("10", "Rename"), ("11", "Delete")):
         take(page, prefix, f"{number}-dialog-{name.lower().replace(' ', '-')}", lambda: button(page, "#panel", name))
@@ -98,16 +116,16 @@ def walk(page: Page, prefix: str) -> None:
     take(page, prefix, "12-checks", lambda: tab(page, "Checks"))
     take(page, prefix, "13-proposals", lambda: tab(page, "Proposals"))
     take(page, prefix, "14-gaps", lambda: tab(page, "Gaps"))
-    tab(page, "Details")
+    step(f"{prefix}-details", lambda: tab(page, "Details"))
     for number, name in (("15", "New"), ("16", "Export"), ("17", "?")):
         take(page, prefix, f"{number}-dialog-{'help' if name == '?' else name.lower()}",
              lambda: button(page, "#actions", "Shortcuts" if name == "?" else name))
         close(page)
     take(page, prefix, "18-map", lambda: button(page, "#views", "Map"))
-    button(page, "#views", "Design")
+    step(f"{prefix}-design", lambda: button(page, "#views", "Design"))
     take(page, prefix, "19-search", lambda: page.locator("[data-search]").fill("order"))
     take(page, prefix, "20-search-none", lambda: page.locator("[data-search]").fill("zzzzzz"))
-    page.locator("[data-search]").fill("")
+    step(f"{prefix}-clear", lambda: page.locator("[data-search]").fill(""))
 
 def main() -> None:
     os.makedirs(folder, exist_ok=True)

@@ -17,9 +17,10 @@ pictures()
     {
         printf 'theme = "%s"\n[window]\nwidth = %s\nheight = %s\nmaximized = false\n' "$theme" "$width" "$height"
     } > "$XDG_CONFIG_HOME/xdraft/settings.toml"
-    (cd "$work" && exec "$program" "${words[@]}" gui) &
+    (cd "$work" && exec "$program" "${words[@]}" gui) > "$folder/$prefix-app.log" 2>&1 &
     pid=$!
     sleep 4
+    gone=0
     window=$(xdotool search --sync --onlyvisible --pid "$pid" | tail -n 1)
 
     # The whole screen: a dialog is a window of its own
@@ -27,12 +28,17 @@ pictures()
     {
         local name=$1
         shift
+        if ((gone)); then return; fi
         if (($#)); then
-            xdotool windowactivate --sync "$window" 2> /dev/null || xdotool windowfocus "$window"
+            xdotool windowactivate --sync "$window" 2> /dev/null || xdotool windowfocus "$window" || true
             xdotool key --delay 200 "$@"
         fi
         sleep 1
         import -window root -crop "${width}x$height+0+0" "$folder/$prefix-$name.png"
+        if ! kill -0 "$pid" 2> /dev/null; then
+            gone=1
+            echo "$prefix-$name: the editor is gone"
+        fi
     }
 
     xdotool windowmove "$window" 0 0
@@ -57,12 +63,20 @@ pictures()
         take 16-zoomed Escape ctrl+plus ctrl+plus ctrl+plus
     fi
     kill "$pid" 2> /dev/null || true # the editor started above
-    wait "$pid" 2> /dev/null || true
+    local status=0
+    wait "$pid" 2> /dev/null || status=$?
+    cat "$folder/$prefix-app.log"
+    if ((gone)); then
+        echo "$prefix: the editor ended with $status"
+        broken=1
+    fi
 }
 
+broken=0
 mkdir -p "$folder" "$XDG_CONFIG_HOME/xdraft"
 for theme in light dark; do
     pictures 900 600 "$theme" demo
     pictures 1600 1000 "$theme" demo
     pictures 900 600 "$theme" welcome
 done
+exit "$broken"

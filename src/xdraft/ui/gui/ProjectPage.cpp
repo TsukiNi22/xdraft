@@ -29,6 +29,7 @@ File Description:
 #include <QHeaderView>
 #include <QBoxLayout>
 #include <QSplitter>
+#include <QTabBar>
 #include <algorithm>
 #include <utility>
 #include <vector>
@@ -66,8 +67,12 @@ QWidget* xdraft::gui::ProjectPage::buildElement_(void)
 {
     QWidget* tab = new QWidget(this);
     QVBoxLayout* column = new QVBoxLayout(tab);
-    QGridLayout* buttons = new QGridLayout();
+    this->_actions = new QWidget(tab);
+
+    QGridLayout* buttons = new QGridLayout(this->_actions);
     int position = 0;
+
+    buttons->setContentsMargins(0, 0, 0, 0);
 
     this->_details = new QPlainTextEdit(tab);
     this->_details->setReadOnly(true);
@@ -84,7 +89,7 @@ QWidget* xdraft::gui::ProjectPage::buildElement_(void)
         buttons->addWidget(button, position / 2, position % 2);
         ++position;
     }
-    column->addLayout(buttons);
+    column->addWidget(this->_actions);
     return tab;
 }
 
@@ -263,6 +268,7 @@ void xdraft::gui::ProjectPage::reload(void)
     this->fillChecks_();
     this->fillProposals_();
     this->fillGaps_();
+    this->_side->setMinimumWidth(this->_side->tabBar()->sizeHint().width() + 8);
     if (this->_changed) this->_changed();
 }
 
@@ -330,6 +336,8 @@ void xdraft::gui::ProjectPage::filterTree_(void)
 
 void xdraft::gui::ProjectPage::fillDetails_(void)
 {
+    // Nothing to press with nothing to press it on
+    this->_actions->setVisible(!this->_selected.empty() && !this->_board.map());
     if (this->_chosen.size() > 1) {
         QString text = QString("%1 elements selected: they move together, Delete removes them\n").arg(this->_chosen.size());
 
@@ -339,7 +347,8 @@ void xdraft::gui::ProjectPage::fillDetails_(void)
         return;
     }
     if (this->_selected.empty()) {
-        this->_details->setPlainText("No element selected");
+        this->_details->setPlainText(this->_board.map() ? "No element selected\n\nClick one in the list or in the drawing"
+            : "No element selected\n\nClick one in the list or in the drawing.\nDouble-click the drawing to add one.");
         return;
     }
     this->_details->setPlainText(QString::fromStdString(xdraft::model::element_text(this->_board.elements(), this->_selected)));

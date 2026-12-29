@@ -73,11 +73,12 @@ class Canvas: public QGraphicsView {
         bool _panning = false; // middle button held
         bool _map = false; // the map is shown
         bool _building = false; // the canvas fills or moves the scene: nothing is told
-        bool _shown = false; // a first view was centered
+        bool _looked = false; // the drawing was centered once
 
         // ---------- Pre-Function -------- //
         /* build */
         void buildTools_(void);
+        void look_(void); // the first view of a drawing
         void place_(void); // the widgets over the drawing
         /* scene */
         void follow_(xdraft::gui::ElementItem* item); // the content of a dragged module goes with it
@@ -99,6 +100,7 @@ class Canvas: public QGraphicsView {
         void keyPressEvent(QKeyEvent* event) override;
         void wheelEvent(QWheelEvent* event) override;
         void resizeEvent(QResizeEvent* event) override;
+        void showEvent(QShowEvent* event) override;
         void drawForeground(QPainter* painter, const QRectF& area) override;
 
     public:

@@ -4,6 +4,7 @@
 (function (x, xd) {
     const NS = "http://www.w3.org/2000/svg";
     const MARGIN = 40;
+    const READABLE = 0.5; /* the first look never shrinks more */
     const HEAD = 11; /* length of the head of an edge */
     const ZOOM = { min: 0.2, max: 3, step: 1.2 };
     /* What a reader calls one character: a cut never splits an accent from its letter nor an emoji */
@@ -13,6 +14,7 @@
     let svg = null;
     let zoom = 1;
     let shown = ""; /* the label of the zoom */
+    let looked = null; /* the view, design or map, that was looked at first */
 
     function s(tag, attrs, ...children) {
         const node = document.createElementNS(NS, tag);
@@ -144,6 +146,15 @@
         svg.setAttribute("height", height * zoom);
     }
 
+    /* The first look at a drawing: all of it, never under half size */
+    function firstZoom(host) {
+        const bounds = xd.state.data.view.bounds;
+        const across = host.clientWidth / (bounds.width + MARGIN * 2);
+        const down = host.clientHeight / (bounds.height + MARGIN * 2);
+
+        return Math.max(READABLE, Math.min(1, across, down));
+    }
+
     /* The controls of the zoom, hidden with nothing to zoom on */
     function controls() {
         const host = x.$("#zoom");
@@ -214,7 +225,7 @@
 
     function draw(view) {
         const host = x.$("#canvas");
-        const scroll = [host.scrollLeft, host.scrollTop];
+        let scroll = [host.scrollLeft, host.scrollTop];
         const edges = view.edges.map(() => s("g", {}));
 
         if (!view.frames.length && !view.boxes.length) {
@@ -225,6 +236,11 @@
         }
         svg = s("svg", { role: "img", "aria-label": "Diagram of the project" },
             ...view.frames.map(frame), ...edges, ...view.boxes.map(box));
+        if (looked !== xd.state.data.map && host.clientWidth) {
+            looked = xd.state.data.map;
+            zoom = firstZoom(host);
+            scroll = [0, 0];
+        }
         resize();
         put(host, svg);
         view.edges.forEach((edge, index) => {

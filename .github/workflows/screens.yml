@@ -24,6 +24,7 @@ jobs:
       XDG_CONFIG_HOME: /tmp/shots/config
       XDG_DATA_HOME: /tmp/shots/data
       LANG: C.UTF-8
+      ASAN_OPTIONS: detect_leaks=0 # a crash of a picture comes with its trace
     steps:
       - name: Checkout repository
         uses: actions/checkout@v5
@@ -56,7 +57,7 @@ jobs:
           set -euo pipefail
           source=$PWD
           if [[ -d .source ]]; then source=$PWD/.source; fi
-          cmake -S "$source" -B build -DCMAKE_BUILD_TYPE=Debug
+          cmake -S "$source" -B build -DCMAKE_BUILD_TYPE=Asan
           cmake --build build --target xdraft --parallel "$(nproc)"
           program=$(find "$source" "$PWD/build" -maxdepth 1 -type f -name xdraft -perm -u+x | head -n 1)
           echo "PROGRAM=$program" >> "$GITHUB_ENV"

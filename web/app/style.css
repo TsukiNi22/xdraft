@@ -1,5 +1,8 @@
 /* xdraft web: the canvas and its panels, on top of /x/x.css */
-.main { display: flex; padding: 0; overflow: hidden; }
+/* The top bar wraps on a narrow screen: its row grows with it */
+.app { grid-template-rows: minmax(var(--topbar-h), auto) 1fr; }
+.topbar { flex-wrap: wrap; padding-top: 4px; padding-bottom: 4px; }
+.main { display: flex; padding: 0; overflow: hidden; min-height: 0; }
 .search { padding: 0 var(--gap-s) var(--gap-s); }
 .search .input { width: 100%; }
 #tree button.module { color: var(--text); font-weight: 700; }
@@ -23,7 +26,7 @@
 #panel pre { margin: 0; padding: var(--gap-s); background: var(--code-bg); border-radius: var(--radius); font-family: var(--mono); font-size: var(--fs-s); white-space: pre-wrap; overflow-wrap: anywhere; }
 #panel .proposal { text-align: left; justify-content: flex-start; }
 #panel .proposal[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
-#panel td button { background: none; border: 0; padding: 0; color: var(--text); text-align: left; cursor: pointer; text-decoration: underline; }
+#panel td button { background: none; border: 0; padding: 0; color: var(--text); text-align: left; cursor: pointer; text-decoration: underline; overflow-wrap: anywhere; }
 
 /* The drawing: the same as the window */
 .frame > .shape, .box > .shape { stroke: var(--border); stroke-width: 1; }
@@ -60,7 +63,11 @@ svg text.warning { fill: var(--warn); }
 textarea.exported { width: 100%; min-width: min(60vw, 560px); font-family: var(--mono); font-size: 12px; }
 
 @media (max-width: 800px) {
-    .topbar { flex-wrap: wrap; height: auto; padding-top: 4px; padding-bottom: 4px; }
     .main { flex-direction: column; }
     #panel { width: auto; max-height: 45%; border-left: 0; border-top: 1px solid var(--border); }
+}
+
+/* The drawer of the modules opens under the top bar, whatever its height */
+@media (max-width: 720px) {
+    .sidebar { position: relative; inset: auto; grid-area: main; justify-self: start; min-height: 0; }
 }

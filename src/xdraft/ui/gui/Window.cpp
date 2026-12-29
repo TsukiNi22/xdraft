@@ -56,6 +56,12 @@ static QString text_of(const std::string& text)
     return QString::fromStdString(text);
 }
 
+// "1 element", "2 elements"
+static QString counted(const std::size_t count, const char* word)
+{
+    return QString("%1 %2%3").arg(static_cast<qulonglong>(count)).arg(word, count == 1 ? "" : "s");
+}
+
 // The pack files that can be chosen for a new project
 static std::vector<xdraft::gui::Choice> pack_choices(void)
 {
@@ -369,10 +375,7 @@ void xdraft::gui::Window::refresh_(void)
 
     const xdraft::ui::Board& board = page->board();
     this->setWindowTitle(text_of(board.project().config.name) + " - xdraft");
-    this->statusBar()->showMessage(QString("%1 · %2 elements · %3 findings · %4 proposals · %5 gaps")
-        .arg(board.map() ? "Map" : "Design")
-        .arg(static_cast<qulonglong>(board.elements().size()))
-        .arg(static_cast<qulonglong>(board.findings().size()))
-        .arg(static_cast<qulonglong>(board.proposals().size()))
-        .arg(static_cast<qulonglong>(board.gaps().size())));
+    this->statusBar()->showMessage(QStringList{board.map() ? "Map" : "Design", counted(board.elements().size(), "element"),
+        counted(board.findings().size(), "finding"), counted(board.proposals().size(), "proposal"),
+        counted(board.gaps().size(), "gap")}.join(" · "));
 }

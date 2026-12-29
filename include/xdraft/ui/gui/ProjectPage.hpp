@@ -59,6 +59,7 @@ class ProjectPage: public QWidget {
         QTreeWidget* _tree = nullptr;
         QTabWidget* _side = nullptr;
         QPlainTextEdit* _details = nullptr;
+        QWidget* _actions = nullptr; // about the selected element
         QTreeWidget* _checks = nullptr;
         QTreeWidget* _proposals = nullptr;
         QPlainTextEdit* _changes = nullptr; // of the chosen proposal
