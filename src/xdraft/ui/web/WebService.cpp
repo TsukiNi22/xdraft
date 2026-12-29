@@ -35,6 +35,7 @@ File Description:
 #include <vector>
 
 static constexpr std::string_view AUTHOR = "web";
+static constexpr std::size_t ANSWERS_KEPT = 64; // a lost answer is asked again at once
 
 static std::string text(const xdraft::model::Value& request, const char* key)
 {
@@ -200,9 +201,9 @@ xdraft::model::Value xdraft::web::WebService::history_(const bool redo)
     return {{"done", done}};
 }
 
-xdraft::model::Value xdraft::web::WebService::edit_(const xdraft::model::Value& ops)
+xdraft::model::Value xdraft::web::WebService::edit_(const xdraft::model::Value& ops, const xdraft::model::Positions& placed)
 {
-    const std::size_t count = this->_board.edit(ops).size();
+    const std::size_t count = this->_board.edit(ops, placed).size();
 
     ++this->_revision;
     return {{"changed", count != 0}};
@@ -232,31 +233,98 @@ xdraft::model::Value xdraft::web::WebService::export_(const std::string& format)
         this->_board.map()), *asked)}};
 }
 
-xdraft::model::Value xdraft::web::WebService::act(const xdraft::model::Value& request)
+void xdraft::web::WebService::unchanged_(const xdraft::model::Value& request)
 {
-    const std::string action = text(request, "action");
+    const auto was = request.find("was");
 
+    if (was == request.end()) return;
+    if (this->_board.refresh()) ++this->_revision;
+
+    const std::string id = text(*was, "id");
+    const auto it = this->_board.elements().find(id);
+    bool same = it != this->_board.elements().end();
+
+    if (same && was->contains("summary")) same = it->second.summary == text(*was, "summary");
+    if (same && was->contains("member")) {
+        const std::string member = text(*was, "member");
+        same = std::ranges::any_of(it->second.members, [&](const xdraft::model::Member& m) {return xdraft::model::member_text(m) == member;});
+    }
+    if (!same)
+        throw utils::exception::ErrorException(utils::exception::InternalCode::InvalidAction,
+            id + " was changed by someone else meanwhile: nothing was saved");
+}
+
+// A member written again under another name or parameters takes the place of the old one
+xdraft::model::Value xdraft::web::WebService::member_(const xdraft::model::Value& request)
+{
+    const std::string id = text(request, "id");
+    const xdraft::model::Member member = xdraft::model::parse_member(text(request, "declaration"));
+    const xdraft::model::Value put = {{"op", "member_put"}, {"id", id}, {"member", xdraft::model::to_value(member)}};
+    const auto old = request.find("replaces");
+
+    if (old == request.end()) return this->edit_(put);
+
+    const xdraft::model::Value remove = {{"op", "member_remove"}, {"id", id}, {"name", value_at(*old, "name")},
+        {"params", value_at(*old, "params")}};
+    return this->edit_(xdraft::model::Value::array({remove, put}));
+}
+
+xdraft::model::Value xdraft::web::WebService::move_(const xdraft::model::Value& request)
+{
+    const auto many = request.find("ids");
+    const std::vector<std::string> ids = many != request.end() ? many->get<std::vector<std::string>>()
+        : std::vector<std::string>{text(request, "id")};
+
+    this->_board.moveAll(ids, value_at(request, "dx").get<double>(), value_at(request, "dy").get<double>());
+    ++this->_revision;
+    return xdraft::model::Value::object();
+}
+
+xdraft::model::Value xdraft::web::WebService::apply_(const std::string& action, const xdraft::model::Value& request)
+{
     if (action == "element") return this->element_(text(request, "id"));
     if (action == "search") return this->search_(text(request, "text"));
-    if (action == "edit") return this->edit_(value_at(request, "ops"));
+    if (action == "edit") {
+        const auto at = request.find("at"); // where a new element was asked for
+        xdraft::model::Positions placed;
+        if (at != request.end())
+            placed.emplace(text(*at, "id"), xdraft::model::Position{value_at(*at, "x").get<double>(), value_at(*at, "y").get<double>()});
+        return this->edit_(value_at(request, "ops"), placed);
+    }
     if (action == "undo" || action == "redo") return this->history_(action == "redo");
     if (action == "preview")
         return {{"text", xdraft::model::changes_text(this->_board.preview(value_at(request, "ops")))}};
-    if (action == "member") {
-        const xdraft::model::Member member = xdraft::model::parse_member(text(request, "declaration"));
-        return this->edit_({{"op", "member_put"}, {"id", text(request, "id")}, {"member", xdraft::model::to_value(member)}});
-    }
+    if (action == "member") return this->member_(request);
     if (action == "theme") return this->theme_(text(request, "mode"));
     if (action == "export") return this->export_(text(request, "format"));
     if (action == "scan") return this->scan_();
     if (action == "accept-gaps") return this->acceptGaps_(value_at(request, "ids"));
+    if (action == "move") return this->move_(request);
 
     // What follows changes what is shown
-    if (action == "move") this->_board.move(text(request, "id"), value_at(request, "dx").get<double>(), value_at(request, "dy").get<double>());
-    else if (action == "map") this->_board.setMap(value_at(request, "map").get<bool>());
+    if (action == "map") this->_board.setMap(value_at(request, "map").get<bool>());
     else if (action == "accept") (void)this->_board.accept(text(request, "id"));
     else if (action == "reject") this->_board.reject(text(request, "id"));
     else throw utils::exception::ErrorException(utils::exception::InternalCode::InvalidArgument, "unknown action: " + action);
     ++this->_revision;
     return xdraft::model::Value::object();
+}
+
+xdraft::model::Value xdraft::web::WebService::act(const xdraft::model::Value& request)
+{
+    const std::string action = text(request, "action");
+    const std::string key = text(request, "request");
+
+    if (!key.empty()) {
+        const auto done = std::ranges::find(this->_answered, key, &std::pair<std::string, xdraft::model::Value>::first);
+        if (done != this->_answered.end()) return done->second;
+    }
+    this->unchanged_(request);
+
+    xdraft::model::Value answer = this->apply_(action, request);
+    if (!key.empty()) {
+        this->_answered.emplace_back(key, answer);
+        if (this->_answered.size() > ANSWERS_KEPT) this->_answered.pop_front();
+    }
+    return answer;
 }

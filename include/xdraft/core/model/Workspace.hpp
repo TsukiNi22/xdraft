@@ -32,9 +32,20 @@ File Description:
     #include <vector>            // std::vector
 
     //----------------------------------------------------------------//
-    /* CLASS */
+    /* STRUCT */
 
 namespace xdraft::model { // namespace start
+
+// What one undo takes back
+struct Step {
+    xdraft::model::Changeset changes; // of the elements
+    std::string view; // of the places, empty: nothing moved
+    xdraft::model::Positions before; // places the step took
+    xdraft::model::Positions after; // places the step gave
+};
+
+    //----------------------------------------------------------------//
+    /* CLASS */
 
 /*
  * Each edit is made on the files as they are now, under a lock shared by every process: an editor and an
@@ -46,34 +57,39 @@ class Workspace {
         std::filesystem::path _runtime; // folder of the locks
         xdraft::model::Project _project;
         std::string _signature; // of the files read
-        std::vector<xdraft::model::Changeset> _undo;
-        std::vector<xdraft::model::Changeset> _redo;
+        std::vector<xdraft::model::Step> _undo;
+        std::vector<xdraft::model::Step> _redo;
 
         // ---------- Pre-Function -------- //
         /* tools */
         void commit_(const xdraft::model::Changeset& changes, std::string_view author, std::string_view action);
-        bool step_(std::vector<xdraft::model::Changeset>& from, std::vector<xdraft::model::Changeset>& to, const bool reverse, std::string_view author);
+        void place_(std::string_view view, const xdraft::model::Positions& taken, const xdraft::model::Positions& given);
+        void push_(xdraft::model::Step step);
+        bool step_(std::vector<xdraft::model::Step>& from, std::vector<xdraft::model::Step>& to, const bool reverse, std::string_view author);
 
     public:
         // ---------- Pre-Function -------- //
         /* files */
         bool refresh(void); // true: the files changed and were read again
         /* edits: throw and change nothing on an invalid operation */
-        xdraft::model::Changeset edit(const xdraft::model::Value& ops, std::string_view author);
+        // `placed`: places of the design given by the same step (an element added where it was asked)
+        xdraft::model::Changeset edit(const xdraft::model::Value& ops, std::string_view author, const xdraft::model::Positions& placed = {});
         _nodiscard xdraft::model::Changeset preview(const xdraft::model::Value& ops); // nothing written
         xdraft::model::Changeset replaceDesign(const xdraft::model::Elements& design, std::string_view author); // restore of a version
         xdraft::model::Changeset replaceMap(const xdraft::model::Elements& map, std::string_view author); // result of a scan
         /* setter */
-        void setPositions(std::string_view view, const xdraft::model::Positions& positions); // merged, not an undo step
+        void setPositions(std::string_view view, const xdraft::model::Positions& positions); // merged, one undo step
         void setSetting(std::string_view key, const xdraft::model::Value& value); // of project.toml
         /* journal */
         _nodiscard std::vector<xdraft::model::Value> history(const std::size_t count) const; // newest last
+        _nodiscard bool movesOnly(const bool redo) const; // the step undo (or redo) would take only moves elements
 
         // ------------ Function ---------- //
         /* edits */
         inline bool undo(std::string_view author) {return this->step_(this->_undo, this->_redo, true, author);}; // false: nothing to undo
         inline bool redo(std::string_view author) {return this->step_(this->_redo, this->_undo, false, author);};
         /* getter */
+        // The next step moves and changes no element: allowed on the map too
         _nodiscard inline const xdraft::model::Project& project(void) const {return this->_project;};
         _nodiscard inline const std::filesystem::path& folder(void) const   {return this->_folder;};
         _nodiscard inline bool canUndo(void) const                          {return !this->_undo.empty();};

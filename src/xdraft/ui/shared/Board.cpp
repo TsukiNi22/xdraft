@@ -64,11 +64,11 @@ bool xdraft::ui::Board::refresh(void)
     return true;
 }
 
-xdraft::model::Changeset xdraft::ui::Board::edit(const xdraft::model::Value& ops)
+xdraft::model::Changeset xdraft::ui::Board::edit(const xdraft::model::Value& ops, const xdraft::model::Positions& placed)
 {
     this->writable_();
 
-    const xdraft::model::Changeset changes = this->_workspace.edit(ops, this->_author);
+    const xdraft::model::Changeset changes = this->_workspace.edit(ops, this->_author, placed);
     this->reload_();
     return changes;
 }
@@ -81,7 +81,7 @@ xdraft::model::Changeset xdraft::ui::Board::preview(const xdraft::model::Value& 
 
 bool xdraft::ui::Board::undo(void)
 {
-    this->writable_();
+    if (!this->_workspace.movesOnly(false)) this->writable_();
 
     const bool done = this->_workspace.undo(this->_author);
     this->reload_();
@@ -90,19 +90,24 @@ bool xdraft::ui::Board::undo(void)
 
 bool xdraft::ui::Board::redo(void)
 {
-    this->writable_();
+    if (!this->_workspace.movesOnly(true)) this->writable_();
 
     const bool done = this->_workspace.redo(this->_author);
     this->reload_();
     return done;
 }
 
-void xdraft::ui::Board::move(std::string_view id, const double dx, const double dy)
+void xdraft::ui::Board::moveAll(const std::vector<std::string>& ids, const double dx, const double dy)
 {
-    const xdraft::model::Positions positions = xdraft::view::moved(this->view(), id, dx, dy);
+    const xdraft::view::View shown = this->view();
+    xdraft::model::Positions positions;
 
+    // A module and what it holds may both be picked: each place is taken from the same view
+    for (const std::string& id: ids)
+        positions.merge(xdraft::view::moved(shown, id, dx, dy));
     if (positions.empty()) return;
     this->_workspace.setPositions(this->_map ? "map" : "design", positions);
+    this->reload_();
 }
 
 void xdraft::ui::Board::setMap(const bool map)

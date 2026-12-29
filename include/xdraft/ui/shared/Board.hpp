@@ -60,11 +60,12 @@ class Board {
         // ---------- Pre-Function -------- //
         bool refresh(void); // true: something changed outside of this board
         /* edits: each one reloads what is shown */
-        xdraft::model::Changeset edit(const xdraft::model::Value& ops);
+        // `placed`: where new elements go on the design, same undo step
+        xdraft::model::Changeset edit(const xdraft::model::Value& ops, const xdraft::model::Positions& placed = {});
         _nodiscard xdraft::model::Changeset preview(const xdraft::model::Value& ops); // nothing written
         bool undo(void); // false: nothing to undo
         bool redo(void);
-        void move(std::string_view id, const double dx, const double dy); // of a box or of a module
+        void moveAll(const std::vector<std::string>& ids, const double dx, const double dy); // of boxes or modules, one undo step
         void setMap(const bool map);
         /* proposals */
         xdraft::model::Changeset accept(std::string_view id);
@@ -76,6 +77,8 @@ class Board {
         _nodiscard xdraft::view::View view(void) const;
         _nodiscard std::string describe(const xdraft::model::Proposal& proposal); // what accepting it would change
         // ------------ Function ---------- //
+        /* edits */
+        inline void move(std::string_view id, const double dx, const double dy) {this->moveAll({std::string(id)}, dx, dy);};
         /* getter */
         _nodiscard inline const xdraft::model::Elements& elements(void) const               {return this->_map ? this->_workspace.project().map : this->_workspace.project().design;}; // of the view shown
         _nodiscard inline bool map(void) const                                              {return this->_map;};

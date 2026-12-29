@@ -56,6 +56,21 @@ TEST(Board, KeepsThePositionOfAMove)
     EXPECT_EQ(board_of(project).view().boxes.front().area.y, before.y + 40);
 }
 
+TEST(Board, MovesManyInOneStep)
+{
+    const xdraft::test::Project project;
+    xdraft::ui::Board board = board_of(project);
+
+    (void)board.edit(add("A", "class"));
+    (void)board.edit(add("B", "class"));
+    const std::vector<xdraft::view::Box> before = board.view().boxes;
+    board.moveAll(std::vector<std::string>{"A", "B"}, 30, 40);
+    EXPECT_EQ(board.view().boxes.back().area.x, before.back().area.x + 30);
+    EXPECT_TRUE(board.undo());
+    EXPECT_EQ(board.view().boxes.front().area.x, before.front().area.x);
+    EXPECT_EQ(board.view().boxes.back().area.x, before.back().area.x);
+}
+
 TEST(Board, NeverEditsTheMap)
 {
     const xdraft::test::Project project;

@@ -107,3 +107,65 @@ TEST(WebService, ScansAndAcceptsGaps)
     EXPECT_TRUE(service.state(0).at("gaps").empty());
     EXPECT_CODE(service.act({{"action", "accept-gaps"}, {"ids", "not an array"}}), InvalidArgument);
 }
+
+TEST(WebService, AppliesARequestSentTwiceOnce)
+{
+    const xdraft::test::Project project;
+    xdraft::web::WebService service = service_of(project);
+    xdraft::model::Value request = edit_of(add("A", "class"));
+    request["request"] = "page-1";
+
+    EXPECT_EQ(service.act(request).at("changed"), true);
+    EXPECT_EQ(service.act(request).at("changed"), true); // the first answer, not "already there"
+    EXPECT_EQ(service.act({{"action", "undo"}}).at("done"), true);
+    EXPECT_TRUE(service.state(0).at("tree").empty());
+}
+
+TEST(WebService, RefusesAChangeOfWhatSomeoneElseChanged)
+{
+    const xdraft::test::Project project;
+    xdraft::web::WebService service = service_of(project);
+    (void)service.act(edit_of(add("A", "class")));
+    xdraft::model::Value request = edit_of({{"op", "set"}, {"id", "A"}, {"summary", "mine"}});
+    request["was"] = {{"id", "A"}, {"summary", ""}};
+
+    (void)project.workspace().edit({{"op", "set"}, {"id", "A"}, {"summary", "theirs"}}, "other");
+    EXPECT_CODE(service.act(request), InvalidAction);
+    EXPECT_EQ(service.act({{"action", "element"}, {"id", "A"}}).at("summary"), "theirs");
+
+    request["was"]["summary"] = "theirs";
+    EXPECT_EQ(service.act(request).at("changed"), true);
+}
+
+TEST(WebService, KeepsEveryByteOfALongText)
+{
+    const xdraft::test::Project project;
+    xdraft::web::WebService service = service_of(project);
+    const std::string piece = "a \xc3\xa9\xe2\x82\xac\xf0\x9f\x8e\xa8 e\xcc\x81\n"; // accents, euro, 4 bytes, combining
+
+    (void)service.act(edit_of(add("A", "class")));
+    for (const std::size_t size: {1U, 4095U, 4097U, 1U << 16U, 1U << 20U}) {
+        std::string summary;
+        while (summary.size() < size) summary += piece;
+        (void)service.act(edit_of({{"op", "set"}, {"id", "A"}, {"summary", summary}}));
+        EXPECT_EQ(service_of(project).act({{"action", "element"}, {"id", "A"}}).at("summary"), summary) << size;
+    }
+}
+
+TEST(WebService, AddsAnElementWhereAskedAndReplacesAMember)
+{
+    const xdraft::test::Project project;
+    xdraft::web::WebService service = service_of(project);
+    xdraft::model::Value request = edit_of(add("A", "class"));
+    request["at"] = {{"id", "A"}, {"x", 500}, {"y", 300}};
+
+    (void)service.act(request);
+    EXPECT_EQ(project.workspace().project().layout.at("design").at("A").x, 500);
+    (void)service.act({{"action", "member"}, {"id", "A"}, {"declaration", "+ total(): f32"}});
+    (void)service.act({{"action", "member"}, {"id", "A"}, {"declaration", "+ sum(): f32"},
+        {"replaces", {{"name", "total"}, {"params", xdraft::model::Value::array()}}}});
+
+    const xdraft::model::Value members = service.act({{"action", "element"}, {"id", "A"}}).at("members");
+    ASSERT_EQ(members.size(), 1U);
+    EXPECT_EQ(members.at(0).at("name"), "sum");
+}

@@ -84,3 +84,24 @@ TEST(Workspace, KeepsPositionsAndSettings)
     EXPECT_EQ(project.workspace().project().layout.at("design").at("A").y, 20);
     EXPECT_CODE((workspace.setPositions("other", {}), 0), InvalidArgument);
 }
+
+TEST(Workspace, TakesBackAMoveAndARename)
+{
+    const xdraft::test::Project project;
+    xdraft::model::Workspace workspace = project.workspace();
+
+    (void)workspace.edit(add("A", "class"), "test", {{"A", {.x = 1, .y = 2}}});
+    EXPECT_FALSE(workspace.movesOnly(false));
+    workspace.setPositions("design", {{"A", {.x = 10, .y = 20}}});
+    EXPECT_TRUE(workspace.movesOnly(false));
+    EXPECT_TRUE(workspace.undo("test"));
+    EXPECT_EQ(project.workspace().project().layout.at("design").at("A").x, 1);
+    EXPECT_TRUE(workspace.redo("test"));
+    EXPECT_EQ(project.workspace().project().layout.at("design").at("A").x, 10);
+
+    (void)workspace.edit({{"op", "rename"}, {"id", "A"}, {"to", "B"}}, "test");
+    EXPECT_EQ(project.workspace().project().layout.at("design").at("B").x, 10);
+    EXPECT_FALSE(project.workspace().project().layout.at("design").contains("A"));
+    EXPECT_TRUE(workspace.undo("test"));
+    EXPECT_EQ(project.workspace().project().layout.at("design").at("A").x, 10);
+}

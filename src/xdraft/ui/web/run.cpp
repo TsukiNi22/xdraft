@@ -37,6 +37,7 @@ File Description:
 #include <string>
 
 static constexpr std::chrono::minutes TICKET_LIFE{10}; // the link is opened by hand
+static constexpr std::size_t BODY_LIMIT = 8 * 1024 * 1024; // of a request: a long text is never cut
 
 // No answer in time, or no terminal any more: Silent. Ctrl+C there stops the editor
 static xdraft::web::Answer ask_terminal(const xdraft::web::Newcomer& device, const std::chrono::seconds limit)
@@ -66,6 +67,7 @@ int xdraft::web::run_editor(const std::filesystem::path& project, const std::fil
     assets.add(xdraft::web::app_pack());
     assets.addLibrary();
     options.port = lan && port == 0 ? XDRAFT_LAN_PORT : port;
+    options.limits.body = BODY_LIMIT;
     if (lan) {
         const xdraft::web::Approver approver = x::term::is_terminal() ? xdraft::web::Approver{ask_terminal} : xdraft::web::Approver{};
 
