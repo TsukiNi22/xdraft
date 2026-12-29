@@ -46,6 +46,13 @@ static std::string upper_case(std::string text)
     return text;
 }
 
+std::string xdraft::generate::one_line(std::string text)
+{
+    std::erase(text, '\r');
+    std::ranges::replace(text, '\n', ' ');
+    return text;
+}
+
 // {{#sep}} is set on every item but the last, has_<name> once when there is one
 static void add_list(xdraft::model::Value& tags, const std::string& name, std::vector<xdraft::model::Value> items)
 {
@@ -62,7 +69,7 @@ static void add_list(xdraft::model::Value& tags, const std::string& name, std::v
 static xdraft::model::Value member_tags(const xdraft::model::Member& member, const std::string& owner)
 {
     const bool returns = !member.type.empty() && member.type != "void";
-    xdraft::model::Value tags = {{"name", member.name}, {"type", member.type}, {"summary", member.summary},
+    xdraft::model::Value tags = {{"name", member.name}, {"type", member.type}, {"summary", xdraft::generate::one_line(member.summary)},
         {"visibility", member.visibility}, {"abstract", member.isAbstract}, {"static", member.isStatic},
         {"exit", member.exit}, {"owner", owner}, {"returns", returns}};
     std::vector<xdraft::model::Value> params;
@@ -79,7 +86,7 @@ static xdraft::model::Value identity_tags(const xdraft::model::Element& element,
     const std::string name = xdraft::model::name_of(element.id);
     const std::string module = xdraft::model::module_of(element.id);
     xdraft::model::Value tags = {{"name", name}, {"module", module}, {"id", element.id}, {"kind", element.kind},
-        {"summary", element.summary}, {"project", std::string(project)}, {"snake", xdraft::generate::snake_case(name)},
+        {"summary", xdraft::generate::one_line(element.summary)}, {"project", std::string(project)}, {"snake", xdraft::generate::snake_case(name)},
         {"upper", upper_case(xdraft::generate::snake_case(name))}, {"scope", replaced(module, '/', "::")},
         {"dotted", replaced(element.id, '/', ".")}};
 

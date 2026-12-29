@@ -39,6 +39,7 @@ namespace xdraft::generate { // namespace start
 xdraft::model::Value tags_of(const xdraft::model::Elements& elements, const xdraft::model::Element& element,
     const xdraft::pack::PackSet& packs, std::string_view project);
 std::string snake_case(std::string_view name); // "HttpServer" -> "http_server"
+std::string one_line(std::string text); // line ends -> spaces: a summary goes in a comment of one line
 
 } // namespace end
 

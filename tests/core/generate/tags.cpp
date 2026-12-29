@@ -57,3 +57,8 @@ TEST(Tags, GiveTheMembersAndTheParents)
     ASSERT_EQ(tags.at("bases").size(), 1U);
     EXPECT_EQ(tags.at("bases")[0].value("relative", ""), "./File");
 }
+
+TEST(Tags, PutASummaryOfSeveralLinesOnOne)
+{
+    EXPECT_EQ(xdraft::generate::one_line("the file\r\nof the shop\nread once"), "the file of the shop read once");
+}

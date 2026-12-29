@@ -22,6 +22,7 @@ File Description:
 
 #include "xdraft/core/generate/exports/exports.hpp"
 #include "xdraft/core/model/outline.hpp"
+#include "xdraft/core/generate/tags.hpp"
 #include "xdraft/core/model/codec.hpp"
 #include "xdraft/core/model/ids.hpp"
 #include "xdraft/core/view/tree.hpp"
@@ -113,7 +114,7 @@ std::string xdraft::exports::tree_text(const xdraft::exports::Subject& subject)
         const xdraft::model::Element& element = it->second;
         const std::string inner = indent + std::string(TREE_STEP);
         text += indent + (element.kind == xdraft::model::MODULE_KIND ? line.name + "/" : element.kind + " " + line.name) + "\n";
-        if (!element.summary.empty()) text += inner + "# " + element.summary + "\n";
+        if (!element.summary.empty()) text += inner + "# " + xdraft::generate::one_line(element.summary) + "\n";
         for (const xdraft::model::Member& member: element.members)
             text += inner + xdraft::model::member_text(member) + "\n";
         for (const xdraft::model::Link& link: element.links)
